@@ -12,12 +12,9 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
                       message = FALSE, warning = FALSE,
                       fig.width = 8, fig.height = 7)
 
-# R CMD check 不读取 ~/.Rprofile，图形里的中文标题需要显式指定中文字体
-if (requireNamespace("showtext", quietly = TRUE)) {
-  try(showtext::font_add("sans",
-        regular = "/System/Library/Fonts/Supplemental/Songti.ttc"), silent = TRUE)
-  showtext::showtext_auto()
-}
+# R CMD check 用 LC_ALL=C，图形里的中文会转换失败；这里整体切到 UTF-8
+Sys.setenv(LANG = "en_US.UTF-8", LC_ALL = "en_US.UTF-8")
+invisible(Sys.setlocale("LC_ALL", "en_US.UTF-8"))
 ```
 
 # 课后作业汇总
@@ -477,8 +474,8 @@ data.frame(n = n_values, t_n = t_n, a_n = a_n)
 plot(t_n, a_n,
      pch = 19, col = "steelblue",
      xlab = "t_n = n * log(n)",
-     ylab = "a_n：平均计算时间（秒）",
-     main = "快速排序耗时与 n log(n) 的关系")
+     ylab = "a_n: mean time (seconds)",
+     main = "Quicksort timing versus n log(n)")
 abline(fit, col = "red", lwd = 2)
 ```
 
@@ -550,7 +547,7 @@ report_power <- function(file.in = file.path("mc_out", "power_summary.rds"),
     sub <- res[res$n == n.vec[1], ]
     plot(sub$mu, sub$power, type = "l", col = col[1], lty = lty[1], lwd = 2,
          ylim = c(0, 1), xlab = expression(mu), ylab = "empirical power",
-         main = "检验的经验功效曲线")
+         main = "Empirical power curves")
     for (j in 2:length(n.vec)) {
       sub <- res[res$n == n.vec[j], ]
       lines(sub$mu, sub$power, col = col[j], lty = lty[j], lwd = 2)
