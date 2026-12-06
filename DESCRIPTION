@@ -18,9 +18,13 @@ Imports:
 LinkingTo:
     Rcpp
 Suggests:
+    DAAG,
+    boot,
+    bootstrap,
     knitr,
     microbenchmark,
     rmarkdown,
+    showtext,
     testthat
 VignetteBuilder: knitr
 Config/roxygen2/version: 8.1.1

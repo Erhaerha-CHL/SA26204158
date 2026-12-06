@@ -8,79 +8,2096 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      message = FALSE, warning = FALSE,
+                      fig.width = 8, fig.height = 7)
+
+# R CMD check 不读取 ~/.Rprofile，图形里的中文标题需要显式指定中文字体
+if (requireNamespace("showtext", quietly = TRUE)) {
+  try(showtext::font_add("sans",
+        regular = "/System/Library/Fonts/Supplemental/Songti.ttc"), silent = TRUE)
+  showtext::showtext_auto()
+}
 ```
 
 # 课后作业汇总
 
-本文档收录本学期各章课后作业的代码与结果。每节对应一章，代码可以直接运行。
+本文档收录本学期全部课后作业，共 11 次，每次一节，每个小节包含题目原文与解答代码，
+代码块下方给出对应的运行结果。用到的 R 包已在本包 `DESCRIPTION` 中声明。
 
-**写作提示（交作业前删掉这一段）**：本章用到的所有 R 包，都要在本包的
-`DESCRIPTION` 里 `Suggests` 或 `Imports` 中声明，否则 `devtools::check()`
-会报 note。
 
-## 第一章
+# 第1次作业（2026-09-08）
 
-```{r}
-# 在这里粘贴第一章的作业代码
+## Question
+利用R包knitr写一个短的文档，内容需要包含中文文本，图，表，数学公式。
+
+## Answer
+
+### 1-文字说明
+
+本次作答的文字说明如下，将数学公式与图的这一部分一并完成，考虑利用统计学中有名的标准正态分布进行演示，展示其概率密度函数的数学表达式及其在区间（-3，3）内的图像。完成上诉的操作步骤之后绘制一个表格用于存放常见饮料的容量以及他们含有的热量的信息。
+
+### 2. 标准正态分布的概率密度函数及其图像
+
+$$
+f(x) = \frac{1}{\sqrt{2\pi}} e^{-\frac{x^2}{2}}
+$$
+```{r s1-plot_normal, echo=TRUE, fig.cap="标准正态分布N(0,1)密度曲线", fig.width=5,fig.height=4}
+x <- seq(-3,3,length.out = 200)
+y <- dnorm(x)
+plot(x,y,type = "l", lwd = 2, col = "darkblue",
+    xlab = "x", ylab = "f(x)", main = "Standard Normal Density Function")
 ```
 
-## 第二章
+### 3.绘制表格储存常见的饮料的容量及其热量
 
-```{r}
-# 在这里粘贴第二章的作业代码
+```{r s1-table_drink, echo=TRUE}
+library(knitr)
+drink_data <- data.frame(
+ 饮品名称 = c("矿泉水", "纯牛奶", "可乐", "美式咖啡", "珍珠奶茶"),
+ 常见容量_mL = c(550, 250, 330, 500, 500),
+ 每100mL热量_kcal = c(0, 65, 42, 1, 55)
+)
+kable(drink_data,
+     caption = "生活常见饮品基础信息简表",
+     booktabs = TRUE)
 ```
 
-## 第三章
+
+# 第2次作业（2026-09-15）
+
+## Question 1
+
+标准的拉普拉斯分布的密度函数为 $f(x) = \frac{1}{2} e^{-|x|}$, $x \in \mathbb{R}$.。使用逆变换法从该分布生成容量为1000的随机样本。并选用本章介绍的一种方法，将生成样本与目标分布进行对比。
+      
+## Answer
+
+思路：这里的$X$为连续型随机变量，其反函数好求，所以题目建议，采用逆变换法，生成满足该分布的1000个随机数。利用逆变换法生成随机数，关键是先把分布函数$F$写出来，再求它的反函数 $F^{-1}$，这样对 $U \sim U(0,1)$ 取 $X = F^{-1}(U)$生成的即为所需要的随机数。
+首先对密度分段积分计算$F(x)$（分界点是 $x=0$）：
+
+$$
+F(x) =
+\begin{cases}
+\frac{1}{2}e^{x}, & x < 0,\\[4pt]
+1 - \frac{1}{2}e^{-x}, & x \ge 0.
+\end{cases}
+$$
+
+再解 $F(x) = u$ 得到反函数：
+
+$$
+F^{-1}(u) =
+\begin{cases}
+\log(2u), & 0 < u < \frac{1}{2},\\[4pt]
+-\log\big(2(1-u)\big), & \frac{1}{2} \le u < 1.
+\end{cases}
+$$
+接下来就可以进行随机数的生成，并将直方图，理论密度同时画出，以此来比较生成的样本的分布与目标分布之间的差异。
 
 ```{r}
-# 在这里粘贴第三章的作业代码
+set.seed(20260917)                      # 固定种子，保证结果可以复现
+n <- 1000
+u <- runif(n)
+
+# 逆变换法：X = F^{-1}(U)
+x <- ifelse(u < 0.5, log(2 * u), -log(2 * (1 - u)))
+
+# 标准 Laplace 的理论密度，用来和直方图对照
+dlaplace <- function(z) 0.5 * exp(-abs(z))
+
+# 在同一张图中绘制直方图 + 理论密度曲线，并且箱子数量选大一些，不然看不到曲线的顶部。
+hist(x, prob = TRUE, breaks = 200, col = "grey85", border = "white",
+     xlim = c(-4, 4), main = "Histogram vs theoretical density",
+     xlab = "x", ylab = "density")
+curve(dlaplace, from = -4, to = 4, add = TRUE, col = "red", lwd = 2)
 ```
 
-## 第四章
+可以看到，直方图与密度函数曲线吻合的较好，说明采用逆变换法生成的随机数确实满足标准的拉普拉斯分布。
+
+## Question 2
+
+离散型随机变量 $X$ 具有如下概率质量函数
+
+$$
+\begin{array}{c|ccccc}
+X&0&1&2&3&4\\
+\hline
+P&0.1&0.2&0.2&0.2&0.3
+\end{array}
+$$
+采用逆变换法，从随机变量$X$的分布中生成容量为1000的随机样本。构建相对频率表，并比较经验概率与理论概率。再使用 R 语言的`sample`函数重复上述过程。
+
+## Answer
+
+思路：离散情形下 $F$ 是阶梯函数，反函数写成 $F^{-1}(u) = \inf\{x : F(x) \ge u\}$。
+实际做法是把 $[0,1)$ 按照累积概率切成若干区间，看$u$掉进哪一段,经过最终的计算，随着u的取值的变化X的取值情况如下所示
+
+$$
+\begin{array}{c|ccccc}
+u&[0, 0.1)&[0.1, 0.3)&[0.3, 0.5)&[0.5, 0.7)&[0.7, 1)\\
+\hline
+X&0&1&2&3&4
+\end{array}
+$$
+
+用 `findInterval`函数。而`sample(..., prob = )` 是 R 内置的做法，两种做法应当给出接近的频率表。
 
 ```{r}
-# 在这里粘贴第四章的作业代码
+set.seed(20260917)
+n <- 1000
+p <- c(0.1, 0.2, 0.2, 0.2, 0.3)      # P(X = 0), ..., P(X = 4)
+cdf <- cumsum(p)                      # 0.1 0.3 0.5 0.7 1.0，区间的分界点
+
+# 逆变换：判断 u 落在哪一段区间
+u <- runif(n)
+x1 <- findInterval(u, c(0, cdf)) - 1
+
+# 用 R 内置的 sample 再抽一次
+x2 <- sample(0:4, size = n, replace = TRUE, prob = p)
+
+# 相对频率表；转成 factor 并指定 levels，保证 5 个取值都出现（哪怕频数为 0）
+f1 <- as.numeric(table(factor(x1, levels = 0:4))) / n
+f2 <- as.numeric(table(factor(x2, levels = 0:4))) / n
+
+data.frame(x = 0:4,findInterval = f1,sample    = f2,theoretical   = p)
 ```
 
-## 第五章
+从上面的频率对照表可以看出来，两种算法产生的随机数，其频率均与理论值出入很小，说明逆变换实现成功。
+
+## Question 3
+
+编写一个函数，利用舍选法生成服从 Beta($\alpha$,$\beta$)分布、样本量为n的随机样本。从 Beta (3,2) 分布生成容量为 1000 的随机样本，绘制样本直方图，并叠加 Beta (3,2) 的理论密度曲线。
+
+## Answer
+
+思路：舍选算法需要一个容易抽样的包络分布 $g$。Beta 分布的支撑集是 $(0,1)$，选择$g(x) = 1$，也就是 $U(0,1)$。
+
+$$
+\frac{f(x)}{g(x)} = f(x) = \frac{x^{a-1}(1-x)^{b-1}}{B(a,b)},
+$$
+常数 $C = \max\limits_{x\in(0,1)}f(x)$。每一步抽 $U_1 \sim g$ 作为候选点、$U_2 \sim U(0,1)$ 做判断，若$U_2 \le f(U_1)/(C\,g(U_1))$就接受$U_1$，否则丢弃重抽。接受概率是 $1/C$。
+对 Beta(3,2)：经过计算可以得到$C = 16/9$。所以平均接受概率约 $1/C = 0.5625$，抽 1000 个大约要试 1800 次。
+下面是代码实现
 
 ```{r}
-# 在这里粘贴第五章的作业代码
+set.seed(20260919)
+n<-1000
+samples <- c() #用于储存生成的随机数
+total_tries <- 0#用于计算尝试了多少次才成功
+f_beta <- function(x){12*x^2*(1-x)}#定义贝塔函数
+C <- 16/9#理论成功概率为0.5625
+while(length(samples)<n){
+  Y <-runif(1)
+  U <-runif(1)
+  total_tries <- total_tries+1
+  if(U<=f_beta(Y)/C){
+    samples <- c(samples,Y)
+   }
+}
+#同一张坐标系内画出本次生成的随机数频率直方图与beta(3,2)的密度曲线进行观察与对比。
+hist(samples, prob = TRUE, breaks = 30, col = "grey85", border = "white",
+     main = "Beta(3,2) sample vs theoretical density",
+     xlab = "x", ylab = "density")
+curve(dbeta(v, 3, 2), add = TRUE, col = "red", lwd = 2, xname = "v")
+legend("topleft", "Beta(3,2) density", col = "red", lwd = 2, bty = "n")
+#查看生成次数以及生成成功率
+library(knitr)
+result_df <- data.frame(总尝试次数 = total_tries,接受率 = n/total_tries)
+kable(result_df,caption = "舍选抽样统计结果")
 ```
 
-## 第六章
+直方图的形状与红色的理论密度曲线重合程度很好，说明舍选法抽出来的样本是对的。接受率也与理论值相近。
+
+## Question 4
+
+     从正态位置混合分布生成容量为1000的随机样本。该混合分布的两个组分分别服从N(0,1)与N(3,1)分布，混合概率为p1和p2=1-p1。取p1=0.75，绘制样本直方图并叠加密度曲线。更换不同的p1值重复操作，观察混合分布的经验分布是否呈现双峰形态。对能够产生双峰混合分布的p1取值做出猜想。
+
+## Answer
+
+思路：混合分布抽样的标准做法是——先按混合概率决定这一个观测来自哪个分量，
+再从被选中的那个分量里抽。即 $f(x) = p_1 f_1(x) + p_2 f_2(x)$，
+抽样时先抽一个 $U$：$U < p1$ 就取 $N(0,1)$，否则取 $N(3,1)$。
+要叠加的"理论密度"也就是上面这个加权平均。
 
 ```{r}
-# 在这里粘贴第六章的作业代码
+set.seed(20260917)
+n <- 1000
+p1 <- 0.75
+
+# 第一步：抽每个观测属于哪个分量；第二步：按所属分量抽正态
+comp <- runif(n) < p1
+z <- ifelse(comp, rnorm(n, 0, 1), rnorm(n, 3, 1))
+
+hist(z, prob = TRUE, breaks = 40, col = "grey85", border = "white",
+     main = paste("Normal mixture, p1 =", p1), xlab = "x", ylab = "density")
+curve(p1 * dnorm(v, 0, 1) + (1 - p1) * dnorm(v, 3, 1),
+      add = TRUE, col = "red", lwd = 2, xname = "v")
 ```
 
-## 第七章
+设置不同的 $p_1$值进行尝试 ：
 
 ```{r}
-# 在这里粘贴第七章的作业代码
+par(mfrow = c(2, 2))
+for (p1 in c(0.75, 0.5, 0.25, 0.1)) {
+  comp <- runif(n) < p1
+  z <- ifelse(comp, rnorm(n, 0, 1), rnorm(n, 3, 1))
+  hist(z, prob = TRUE, breaks = 40, col = "grey85", border = "white",
+       main = paste("p1 =", p1), xlab = "x", ylab = "density")
+  curve(p1 * dnorm(v, 0, 1) + (1 - p1) * dnorm(v, 3, 1),
+        add = TRUE, col = "red", lwd = 2, xname = "v")
+}
+par(mfrow = c(1, 1))
 ```
 
-## 第八章
+$p_1$ 越接近 0.5，两个峰越对称、越清楚；$p_1$ 越极端（比如 0.1），只剩下主峰，看起来是单峰的。所以猜想是：**$p_1$要落在0.5附近的某个区间内才会出现双峰**，太偏向某一侧就变成单峰。
+
+## Question 5
+
+模拟一个连续的指数—伽马混合分布。假设速率参数 $\Lambda$ 服从 Gamma$(r, \beta)$ 分布，而 $Y$ 服从 Exp$(\lambda)$ 分布，即
+$$
+(Y \mid \Lambda = \lambda) \sim f_Y(y \mid \lambda) = \lambda e^{-\lambda y}.
+$$
+取 $r = 4$、$\beta = 2$，从该混合分布中生成 1000 个随机观测值。
+
+## Answer
+
+**参数本身是随机的**——
+速率 $\Lambda$ 先按 Gamma 抽一次，再按抽到的 $\lambda$ 生成 $Y$：
+
+$$
+\Lambda_i \sim \text{Gamma}(r, \beta), \qquad
+Y_i \mid \Lambda_i = \lambda_i \sim \text{Exp}(\lambda_i).
+$$
+
+所以每个观测都要先抽一个 $\lambda_i$，再用它抽 $y_i$。
+求解Y的边际密度
+$$
+f_Y(y) = \int_0^\infty \lambda e^{-\lambda y}\,
+         \frac{\beta^r}{\Gamma(r)}\lambda^{r-1}e^{-\beta\lambda}\,d\lambda
+       = \frac{r\beta^r}{(\beta + y)^{r+1}}, \quad y > 0,
+$$
+代码如下：
+```{r}
+set.seed(20260917)
+n <- 1000
+r <- 4
+b <- 2                                    # Gamma 的 rate 参数 beta
+
+lambda <- rgamma(n, shape = r, rate = b)  # 第一步：抽随机的速率
+y <- rexp(n, rate = lambda)               # 第二步：按各自的速率抽指数
+
+hist(y, prob = TRUE, breaks = 40, col = "grey85", border = "white",
+     xlim = c(0, 6), main = "Exponential-Gamma mixture (r = 4, beta = 2)",
+     xlab = "y", ylab = "density")
+curve(r * b^r / (b + v)^(r + 1), add = TRUE, col = "red", lwd = 2, xname = "v")
+
+```
+
+直方图和红色的边缘密度也吻合，说明这个连续混合的模拟是成功的。
+
+
+# 第3次作业（2026-09-22）
+
+## Question 6.4
+
+写一个函数，用蒙特卡洛方法估计 Beta(3, 3) 分布的分布函数 $F(x)$，并用它计算
+$x=0.1,0.2,\ldots,0.9$ 处的取值，与R的内置函数 `pbeta()` 的结果作比较。
+
+## Answer
+
+Beta(3, 3) 的密度为 $f(t)=30t^2(1-t)^2\ (0<t<1)$。作换元 $t=xu$，
+$$F(x)=x\int_0^1 f(xu)\,du=E\big[x\,f(xU)\big],\quad U\sim U(0,1),$$
+估计量只用到 $U(0,1)$ 抽样，样本均值即为 $F(x)$ 的蒙特卡洛估计。
 
 ```{r}
-# 在这里粘贴第八章的作业代码
+set.seed(123)
+
+MCbeta <- function(x, m = 1e5) {
+  u <- runif(m)                  # 固定从 U(0,1) 抽样，不随 x 改变
+  mean(x * dbeta(x * u, 3, 3))   # 换元后的样本均值作为估计量
+}
+
+x <- seq(0.1, 0.9, 0.1)
+蒙特卡洛估计值 <- sapply(x, MCbeta)         # 蒙特卡洛估计
+pbeta真值 <- pbeta(x, 3, 3)                  # R内置函数精确值
+print(round(rbind(x = x, 蒙特卡洛估计 = 蒙特卡洛估计值, pbeta真值 = pbeta真值), 4))
+cat("最大绝对误差:", max(abs(蒙特卡洛估计值 - pbeta真值)), "\n")
+
 ```
 
-## 第九章
+## Question 6.6
+
+例 6.7 用控制变量法处理 $\theta=\int_0^1 e^xdx=E[e^U]$。现改用以 $U$ 和 $1-U$ 配对的
+对偶变量法：计算 $\text{Cov}(e^U,e^{1-U})$ 与 $\text{Var}(e^U+e^{1-U})$（$U\sim U(0,1)$），
+并求对偶变量法相对简单蒙特卡洛的方差缩减百分比。
+
+## Answer
 
 ```{r}
-# 在这里粘贴第九章的作业代码
+set.seed(123)
+n <- 100000          
+U <- runif(n)
+X <- exp(U)
+Y <- exp(1 - U)
+cov_xy <- cov(X,Y)
+var_sum <- var(X + Y)
+theta_mc <- mean(X)
+var_mc <- var(X)
+theta_av <- mean( (X + Y)/2 )
+var_av <- var( (X + Y)/2 )
+ratio <- var_av / var_mc
+cat("Cov(e^U, e^(1-U)) = ", cov_xy, "\n")
+cat("Var(e^U + e^(1-U)) = ", var_sum, "\n")
+cat("真实值 e-1 = ", exp(1)-1, "\n")
+cat("朴素MC估计值：", theta_mc, "，方差：", var_mc, "\n")
+cat("对偶变量估计值：", theta_av, "，方差：", var_av, "\n")
+cat("方差比值 Var(AV)/Var(MC) = ", ratio, "\n")
 ```
 
-## 第十章
+对偶变量法把方差缩减约 96.77%。
+
+## Question 6.13
+
+对 $g(x)=\dfrac{x^2}{\sqrt{2\pi}}e^{-x^2/2}\ (x>1)$，找两个支撑在 $(1,\infty)$ 上、形状与 $g$ 接近的
+重要性函数 $f_1,f_2$；判断哪一个估计 $\int_1^\infty g(x)dx$ 时方差更小，并说明原因。
+
+## Answer
+
+取 $f_1$：$X=1+E$；$f_2$：$F(x)=1-e^{-(x^2-1)/2}$，即 $X=\sqrt{1+2E}$，
+其中 $E\sim\text{Exp}(1)$。
 
 ```{r}
-# 在这里粘贴第十章的作业代码
-```
+g  <- function(x) x^2 * dnorm(x)
+f1 <- function(x) exp(-(x - 1))
+f2 <- function(x) x * exp(-(x^2 - 1) / 2)
 
-## 第十一章
+积分真值 <- integrate(g, 1, Inf)$value
+
+# Var_f(g/f) = ∫ g²/f - θ²；g²/f 写成解析式，避免大 x 处两项都下溢成 0/0
+h1 <- function(x) exp(4 * log(x) - x^2 + x - 1) / (2 * pi)
+h2 <- function(x) x^3 * exp(-x^2 / 2 - 1 / 2) / (2 * pi)
+f1方差 <- integrate(h1, 1, Inf)$value - 积分真值^2
+f2方差 <- integrate(h2, 1, Inf)$value - 积分真值^2
+round(c(积分真值 = 积分真值, f1方差 = f1方差, f2方差 = f2方差), 5)
+```
 
 ```{r}
-# 在这里粘贴第十一章的作业代码
+curve(g, 1, 5, lwd = 2, ylab = "", ylim = c(0, 1.05))
+curve(f1(x), 1, 5, add = TRUE, lty = 2, col = 2, lwd = 2)
+curve(f2(x), 1, 5, add = TRUE, lty = 3, col = 3, lwd = 2)
+legend("topright", c("g", "f1: exp", "f2: x*exp"), lty = 1:3, col = 1:3, lwd = 2, inset = 0.02)
 ```
+
+```{r}
+set.seed(123)
+m <- 1e5
+e  <- rexp(m)
+x1 <- 1 + e                     # f1 的逆变换抽样
+x2 <- sqrt(1 + 2 * e)           # f2 的逆变换抽样
+r1 <- g(x1) / f1(x1)
+r2 <- g(x2) / f2(x2)
+round(c(积分真值 = 积分真值, f1估计值 = mean(r1), f2估计值 = mean(r2),
+        f1标准误 = sd(r1) / sqrt(m), f2标准误 = sd(r2) / sqrt(m)), 6)
+```
+
+$f_2$ 的方差更小（理论 $0.0152$ 对 $0.0248$，模拟标准误 $3.88\times10^{-4}$ 对 $4.98\times10^{-4}$）。
+原因：$g/f_1=x^2\varphi(x)e^{x-1}$ 的 $f_1$ 指数尾比 $g$ 的高斯尾厚，远尾权重波动大；
+而 $g/f_2=\frac{x e^{-1/2}}{\sqrt{2\pi}}$ 随 $x$ 只线性增长，权重更稳定。
+
+## Question 6.15
+
+按例 6.14 的做法，用重要性函数 $f_3(x)=e^{-x}/(1-e^{-1})\ (0<x<1)$ 作**分层重要采样**，
+估计 $\int_0^1\frac{e^{-x}}{1+x^2}dx$，并与例 6.11 的结果比较。
+
+## Answer
+
+分层端点取 $a_j=F_3^{-1}(j/k)=-\log\big[1-\frac jk(1-e^{-1})\big]$（$a_0=0,a_k=1$），
+第 $j$ 层内条件密度为 $kf_3$，由其分布函数反解得逆变换抽样
+$x=-\log\big[e^{-a_{j-1}}-U(e^{-a_{j-1}}-e^{-a_j})\big]$。
+各层估计 $\hat\theta_j$，总估计为 $\hat\theta_{SI}=\sum_{j=1}^k\hat\theta_j$。
+
+```{r}
+set.seed(123)
+
+g  <- function(x) exp(-x - log(1 + x^2)) * (x > 0) * (x < 1)
+f3 <- function(x) exp(-x) / (1 - exp(-1))
+
+k <- 5; M <- 10000; m <- M / k; N <- 100
+a <- -log(1 - (0:k) / k * (1 - exp(-1)))   # 分层端点：f3 的五分位数
+
+est <- matrix(0, N, 2)                     # 第1列普通重要采样，第2列分层重要采样
+colnames(est) <- c("普通重要采样", "分层重要采样")
+
+for (i in 1:N) {
+  u <- runif(M)                            # 普通重要采样，f3 的逆变换
+  x <- -log(1 - u * (1 - exp(-1)))
+  est[i, 1] <- mean(g(x) / f3(x))
+
+  tj <- numeric(k)
+  for (j in 1:k) {                         # 第 j 层：条件密度为 k*f3
+    u <- runif(m)
+    x <- -log(exp(-a[j]) - u * (exp(-a[j]) - exp(-a[j + 1])))
+    tj[j] <- mean(g(x) / (k * f3(x)))
+  }
+  est[i, 2] <- sum(tj)
+}
+
+round(c(普通重要采样 = mean(est[, 1]), 分层重要采样 = mean(est[, 2])), 6)
+signif(c(普通重要采样标准差 = sd(est[, 1]), 分层重要采样标准差 = sd(est[, 2]),
+         方差缩减百分比 = 100 * (1 - var(est[, 2]) / var(est[, 1]))), 4)
+```
+
+两种方法的估计值都接近真值 $0.524797$；分层后 $N=100$ 次重复估计的方差又下降了一个量级
+（本例约缩减 90% 以上）。
+
+## Question -ppt
+
+```{r}
+n_values <- c(1e4, 2e4, 4e4, 6e4, 8e4)
+reps <- 100
+
+a_n <- numeric(length(n_values))
+for (i in seq_along(n_values)) {
+  n <- n_values[i]
+  times <- numeric(reps)
+  for (r in 1:reps) {
+    x <- sample(n)              # 1..n 的随机排列
+    times[r] <- system.time(sort(x, method = "quick"))[["elapsed"]]
+  }
+  a_n[i] <- mean(times)
+}
+
+## 回归：a_n ~ n*log(n)
+t_n <- n_values * log(n_values)
+fit <- lm(a_n ~ t_n)          # 
+# 输出平均时间
+data.frame(n = n_values, t_n = t_n, a_n = a_n)
+
+# 可视化：散点图 + 回归直线
+plot(t_n, a_n,
+     pch = 19, col = "steelblue",
+     xlab = "t_n = n * log(n)",
+     ylab = "a_n：平均计算时间（秒）",
+     main = "快速排序耗时与 n log(n) 的关系")
+abline(fit, col = "red", lwd = 2)
+```
+
+
+# 第4次作业（2026-09-29）
+
+## Question 1（教材练习 7.3）
+
+沿用 Example 7.9 的设定：样本来自 $N(\mu,\sigma^2)$，$\sigma=100$，检验
+$$H_0:\mu=500\quad\text{vs}\quad H_1:\mu>500,$$ 显著性水平
+$\alpha=0.05$。对样本量 $n=10,20,30,40,50$ 分别估计功效函数，
+并把五条经验功效曲线画在同一张图上（不画标准误误差棒），用不同颜色或线型区分，
+加图例，最后说明功效与样本量的关系。
+
+## Answer
+
+功效函数为；
+$$\beta(\mu)=1-\Phi\left(z_{0.95}-\frac{\mu-500}{100/\sqrt{n}}\right)$$
+
+```{r}
+#------函数 1
+gen_power_data <- function(file = file.path("mc_out", "power_pval.rds"),
+                           n.vec = c(10, 20, 30, 40, 50),
+                           mu.grid = seq(500, 650, 10),
+                           m = 1000, mu0 = 500, sigma = 100, seed = 123) {
+  dir.create(dirname(file), showWarnings = FALSE, recursive = TRUE)
+  set.seed(seed)
+  out <- do.call(rbind, lapply(n.vec, function(n) {
+    do.call(rbind, lapply(mu.grid, function(mu) {
+      xbar <- replicate(m, mean(rnorm(n, mean = mu, sd = sigma)))
+      z <- (xbar - mu0) / (sigma / sqrt(n))               # Z 检验统计量（sigma 已知）
+      data.frame(n = n, mu = mu,
+                 pval = pnorm(z, lower.tail = FALSE))      # 上尾 p 值
+    }))
+  }))
+  saveRDS(out, file)
+  cat("数据生成完成：", nrow(out), "次实验，已保存至", file, "\n")
+  invisible(file)
+}
+## ------函数 2：数据分析
+power_table <- function(dat, alpha = 0.05) {
+  dat$rej <- dat$pval <= alpha
+  res <- do.call(rbind, lapply(split(dat, list(dat$n, dat$mu)), function(d) {
+    p <- mean(d$rej); mm <- nrow(d)
+    data.frame(n = d$n[1], mu = d$mu[1], power = p,
+               se = sqrt(p * (1 - p) / mm))
+  }))
+  res <- res[order(res$n, res$mu), ]
+  rownames(res) <- NULL
+  res
+}
+analyze_power <- function(file.in  = file.path("mc_out", "power_pval.rds"),
+                          file.out = file.path("mc_out", "power_summary.rds"),
+                          alpha = 0.05) {
+  dir.create(dirname(file.out), showWarnings = FALSE, recursive = TRUE)
+  res <- power_table(readRDS(file.in), alpha = alpha)
+  saveRDS(res, file.out)
+  cat("数据分析完成：结果已保存至", file.out, "\n")
+  res
+}
+## ---- 函数 3：结果汇报 
+report_power <- function(file.in = file.path("mc_out", "power_summary.rds"),
+                         fig.pdf = file.path("mc_out", "power_curves.pdf"),
+                         alpha = 0.05) {
+  res <- readRDS(file.in)
+  n.vec <- sort(unique(res$n))
+  col <- c(1, 2, 3, 4, 6); lty <- c(1, 2, 3, 4, 5)
+  draw <- function() {
+    sub <- res[res$n == n.vec[1], ]
+    plot(sub$mu, sub$power, type = "l", col = col[1], lty = lty[1], lwd = 2,
+         ylim = c(0, 1), xlab = expression(mu), ylab = "empirical power",
+         main = "检验的经验功效曲线")
+    for (j in 2:length(n.vec)) {
+      sub <- res[res$n == n.vec[j], ]
+      lines(sub$mu, sub$power, col = col[j], lty = lty[j], lwd = 2)
+    }
+    abline(h = alpha, lty = 3)   # 名义显著性水平
+    abline(v = 500, lty = 3)     # 原假设的均值位置
+    legend("bottomright", legend = paste("n =", n.vec),
+           col = col, lty = lty, lwd = 2, inset = 0.02)
+  }
+  dir.create(dirname(fig.pdf), showWarnings = FALSE, recursive = TRUE)
+  pdf(fig.pdf, width = 7.5, height = 4.5); draw(); dev.off()  # 图形存盘
+  draw()                                                      # 再画一遍，保证 Knit 时图出现在文档里
+  cat("功效数值（alpha =", alpha, "）：\n")
+  print(res[res$mu %in% c(500, 550, 600, 650), ], digits = 4, row.names = FALSE)
+  invisible(res)
+}
+## ---- 调用：1 → 2 → 3
+gen_power_data()
+analyze_power()
+report_power()
+```
+
+**结论**：五条曲线在 $\mu=500$ 处都落在 0.05
+附近（这正好第一类错误率）， 之后随 $\mu$ 变大到650而单调上升到
+1。同一个 $\mu$ 下样本量越大曲线越高， 即 随着$n$
+增大时检验更容易发现同样的偏差；$n=50$ 的曲线已经很陡，
+说明中等偏离就能被检验出来，而 $n=10$ 时只有较大的偏离才有可观的功效。
+
+## Question 2（教材练习 7.6）
+
+设样本来自 $\chi^2(2)$ 分布，样本量 $n=20$。用蒙特卡洛实验估计 95% 对称
+t 区间覆盖总体均值 $\mu=2$ 的真实概率，并与 Example 7.4 中
+方差区间的结果作比较。
+
+## Answer
+
+```{r}
+set.seed(123)
+n <- 20
+m <- 10000
+mu0 <- 2                        # chi-square(2) 的均值等于自由度 2
+cover <- replicate(m, {
+  x <- rchisq(n, df = 2)
+  ci <- t.test(x, conf.level = 0.95)$conf.int      # 95% 对称 t 区间
+  as.integer(ci[1] <= mu0 && ci[2] >= mu0)
+})
+
+phat <- mean(cover)
+se <- sqrt(phat * (1 - phat) / m)
+c(coverage = phat, se = se)
+```
+
+**结论**：模拟 10000 次得到的覆盖率约为 0.9218， 覆盖率比理论的 0.95
+低一些，同时标准误约为0.0027，代表覆盖率估计量的抽样波动很小，说明此次蒙特卡洛模拟得到的覆盖率0.9218本身是一个稳定可靠的估计。又因为$\chi^2(2)$
+的图像严重右偏，$\bar X$ 的抽样分布仍带偏度， $t$ 统计量的分布与 $t(19)$
+有偏差。但相比 Example 7.4 中方差区间 只有0.773 的覆盖率， t
+区间的表现好得多，说明**推断均值的 t
+区间对非正态的稳健性明显强于推断方差的** $\chi^2$
+区间（后者直接依赖正态性，偏度会同时破坏 $S^2$ 的分布）。
+
+## Question 3（教材项目 7.A）
+
+用蒙特卡洛模拟考察：当抽样总体非正态时，t 检验的经验第一类错误率
+是否仍接近名义水平 $\alpha$。分别对三种总体做模拟： (i)
+$\chi^2(1)$，(ii) $\mathrm{Uniform}(0,2)$，(iii)
+$\mathrm{Exponential}(1)$； 三种总体的均值都是 $\mu_0=1$。检验
+$$H_0:\mu=\mu_0\quad\text{vs}\quad H_1:\mu\ne\mu_0,$$ 并对结果作讨论。
+
+## Answer
+
+```{r}
+# 三个总体的随机数生成器（均值都等于 1）
+populations <- list(
+  chisq1 = function(k) rchisq(k, df = 1),
+  unif   = function(k) runif(k, min = 0, max = 2),
+  exp    = function(k) rexp(k, rate = 1)
+)
+
+## ---- 函数 1：数据生成
+gen_tierr_data <- function(file = file.path("mc_out", "tierr_sample.rds"),
+                           pops = populations, n = 20, m = 10000, seed = 123) {
+  dir.create(dirname(file), showWarnings = FALSE, recursive = TRUE)
+  set.seed(seed)
+  out <- lapply(pops, function(rgen) {
+    matrix(rgen(n * m), nrow = n, ncol = m)   # 第 j 列 = 第 j 次实验的一组样本
+  })
+  saveRDS(out, file)
+  cat("数据生成完成：", length(out), "个总体 ×", m, "组样本，已保存至", file, "\n")
+  invisible(file)
+}
+
+## ---- 函数 2：数据分析
+t_pvalue <- function(x, mu0) t.test(x, mu = mu0)$p.value
+tierr_table <- function(samples, mu0, alpha = 0.05) {
+  p <- apply(samples, 2, t_pvalue, mu0 = mu0)   # 每列做一次检验
+  m <- length(p)
+  phat <- mean(p <= alpha)
+  se <- sqrt(phat * (1 - phat) / m)
+  data.frame(alpha_hat = phat, se = se,
+             lower = phat - 1.96 * se, upper = phat + 1.96 * se)
+}
+analyze_tierr <- function(file.in  = file.path("mc_out", "tierr_sample.rds"),
+                          file.out = file.path("mc_out", "tierr_summary.rds"),
+                          mu0 = c(chisq1 = 1, unif = 1, exp = 1),
+                          alpha = 0.05) {
+  dir.create(dirname(file.out), showWarnings = FALSE, recursive = TRUE)
+  samples <- readRDS(file.in)
+  pval <- lapply(names(samples), function(nm)
+    apply(samples[[nm]], 2, t_pvalue, mu0 = mu0[[nm]]))
+  names(pval) <- names(samples)
+  res <- do.call(rbind, lapply(names(samples), function(nm) {
+    cbind(population = nm, tierr_table(samples[[nm]], mu0 = mu0[[nm]], alpha = alpha))
+  }))
+  rownames(res) <- NULL
+  saveRDS(list(summary = res, pval = pval), file.out)
+  cat("数据分析完成：结果已保存至", file.out, "\n")
+  res
+}
+
+## ---- 函数 3：结果汇报 ----
+report_tierr <- function(file.in = file.path("mc_out", "tierr_summary.rds"),
+                         fig.pdf = file.path("mc_out", "tierr_hist.pdf"),
+                         alpha = 0.05) {
+  obj <- readRDS(file.in)
+  draw <- function() {
+    op <- par(mfrow = c(1, length(obj$pval)))
+    for (nm in names(obj$pval)) {
+      hist(obj$pval[[nm]], breaks = 20, probability = TRUE, col = "grey85",
+           border = "white", main = nm, xlab = "p-value", ylim = c(0, 1.6))
+      abline(h = 1, lty = 2)              # p 值均匀分布的理论高度
+      abline(v = alpha, col = 2, lty = 3) # 名义水平
+    }
+    par(op)
+  }
+  dir.create(dirname(fig.pdf), showWarnings = FALSE, recursive = TRUE)
+  pdf(fig.pdf, width = 9, height = 3.2); draw(); dev.off()
+  draw()                                   # 保证 Knit 时图出现在文档里
+  out <- within(obj$summary, {
+    alpha_hat <- round(alpha_hat, 4); se <- round(se, 4)
+    lower <- round(lower, 4); upper <- round(upper, 4)
+  })
+  cat("第一类错误率（名义水平 ", alpha, "）：\n", sep = "")
+  print(out, row.names = FALSE)
+  invisible(obj$summary)
+}
+
+## ---- 调用：1 → 2 → 3 ----
+gen_tierr_data()
+analyze_tierr()
+report_tierr()
+
+```
+
+**结论**
+
+- $\chi^2(1)$：经验第一类错误率约
+  0.1033，约为名义水平的两倍，明显超出了误差范围。因为 $\chi^2(1)$
+  极端右偏且方差有限但高阶矩很大，$\bar X$ 与 $S$ 相关， 导致 $t$
+  统计量的分布与 $t(19)$ 偏离严重，检验是**反保守**的。
+- $\mathrm{Uniform}(0,2)$：约 0.0473，与 0.05
+  的差距在一个标准误的量级内，
+  可以认为达到了名义水平。因为均匀分布是对称的轻尾分布，
+  中心极限定理在这里收敛很快，t 检验稳健。
+- $\mathrm{Exponential}(1)$：约 0.0827，也明显高于 0.05，但比
+  $\chi^2(1)$ 缓和。 说明右偏是主要诱因，偏度越极端偏离越大。
+
+综合来看：t 检验对**对称或轻度偏离正态**的总体是稳健的；
+一旦总体出现强偏度（尤其是在小样本情况下），经验第一类错误率会明显超过名义水平，
+此时名义 0.05 并不能代表真实的犯错概率。
+
+## Question - ppt
+
+假设基于 10000 次随机模拟估算的第一类错误率为 0.0663，
+请构造真实第一类错误率的 95%
+置信区间（提示：考虑基于二项分布的精确检验法）， 并回答：可否在 0.05
+水平下认为第一类错误率为 0.05？
+
+## Answer
+
+```{r}
+res <- binom.test(x = 663, n = 10000, p = 0.05, conf.level = 0.95)
+ci <- as.numeric(res$conf.int)
+p_val <- res$p.value
+
+cat("95%精确置信区间：(", round(ci[1],4), ",", round(ci[2],4), ")\n", sep="")
+cat("二项精确检验的p值 = ", format(p_val, digits=4),"\n")
+```
+
+**结论**：真实第一类错误率的 95% 置信区间约为 $[0.0615,\,0.0714]$。
+名义值 0.05 落在这个区间之外，精确二项检验的 p 值约为
+$8.9\times10^{-13}$， 远小于 0.05，因此**不能**认为真实第一类错误率是
+0.05；
+模拟结果表明该检验的实际第一类错误率显著高于名义水平（检验偏反保守）。
+
+
+# 第5次作业（2026-10-10）
+
+## Question 1
+
+考虑 $N=1000$ 个同时进行的假设检验，其中 950 个真实情况是原假设成立，
+其余 50 个是备择假设成立。真实原假设对应的 p 值服从均匀分布（用 `runif`
+生成）， 真实备择假设对应的 p 值服从 $\mathrm{Beta}(0.1,1)$ 分布（用
+`rbeta` 生成）。 在每一次实验中分别计算 Bonferroni 校正 p 值和 B-H 校正
+p 值， 根据 $m=10000$ 次重复实验的结果，估计两种校正方法在名义水平
+$\alpha=0.1$ 下的 **FWER、FDR 和 TPR**，输出成一个 $3\times2$ 的表格
+（列：Bonferroni 校正、B-H
+校正；行：FWER、FDR、TPR），并对结果进行讨论。
+
+## Answer
+
+记 $V$ = 被拒绝的真原假设个数（假阳性），$R$ = 总拒绝个数，$S$ =
+被拒绝的真备择个数（真阳性），则 $$\mathrm{FWER}=P(V\ge 1),\qquad
+     \mathrm{FDR}=E\!\left[\frac{V}{\max(R,1)}\right],\qquad
+     \mathrm{TPR}=E\!\left[\frac{S}{50}\right],$$ 三个量都用 $m$
+次实验的样本均值来估计（$R=0$ 时把 $V/R$ 取成 0）
+评价两种方法的标准不一样：Bonferroni 的是控制 FWER，B-H 的是控制 FDR，
+所以不能只看哪种方法犯错误多，而是要看是否达成各自预计的目标。
+
+```{r s5-q1}
+set.seed(20261010)
+
+N <- 1000        # 检验总数
+N0 <- 950        # 其中真实原假设的个数
+N1 <- 50         # 真实备择假设的个数
+m <- 10000       # 重复实验次数
+alpha <- 0.1     # 名义水平
+
+V <- Rt <- S <- matrix(0, m, 2)  
+for (k in 1:m) {
+  # 前 N0 个 p 值来自真原假设，后 N1 个来自真备择
+  p <- c(runif(N0), rbeta(N1, 0.1, 1))
+  padj <- cbind(p.adjust(p, "bonferroni"), p.adjust(p, "BH"))
+  for (j in 1:2) {
+    rej <- padj[, j] <= alpha     # 校正 p 值不超过 alpha 即拒绝
+    V[k, j]  <- sum(rej[1:N0])            # 假阳性个数
+    Rt[k, j] <- sum(rej)                  # 拒绝总数
+    S[k, j]  <- sum(rej[(N0 + 1):N])      # 真阳性个数
+  }
+}
+
+tab <- rbind(
+  FWER = colMeans(V > 0),                         # 至少犯一次假阳性的比例
+  FDR  = colMeans(ifelse(Rt > 0, V / Rt, 0)),     # 拒绝中假阳性所占的平均比例
+  TPR  = colMeans(S / N1)                         # 真备择被检出的平均比例
+)
+colnames(tab) <- c("Bonferroni", "BH")
+round(tab, 4)
+```
+
+**结论**
+
+- **Bonferroni**：FWER 约 0.088，低于名义的
+  0.1，确实把族系错误率压下去了； FDR 仅约
+  0.005（比名义水平小得多）；代价是 TPR 只有约 0.399。
+- **B-H**：FDR 约 0.095，接近名义的 0.1，达到了它声称的控制目标； 代价是
+  FWER 高达约 0.933，但是这种现象的出现这并不矛盾，因为 B-H
+  本身目标就不是控制 FWER，在 950 个真原假设下 FWER 天然会接近 1。
+- **功效**：B-H 的 TPR 约 0.563，明显高于 Bonferroni 的 0.399。
+  Bonferroni 的有效阈值是 $\alpha/N=10^{-4}$， $\mathrm{Beta}(0.1,1)$ 的
+  $P(p\le10^{-4})=10^{-0.4}\approx0.40$；实验结果与理论值对得上。 B-H
+  的阈值随数据上浮到约 $3\times10^{-3}$，功效也因此相应升到约 0.56。
+
+**取舍**：如果"只要有一个假阳性就不可接受"（如确证性临床试验），用
+Bonferroni； 如果目的是在大量候选里做筛选、容许一定比例的错误发现，用
+B-H。
+
+Question 2
+
+设总体服从速率为 $\lambda$ 的指数分布，$\lambda$ 的 MLE 是
+$\hat\lambda=1/\bar X$。 已知
+$$E[\hat\lambda]=\frac{\lambda n}{n-1}\ \Rightarrow\ \text{偏差}=\frac{\lambda}{n-1},\qquad
+  \mathrm{se}(\hat\lambda)=\frac{\lambda n}{(n-1)\sqrt{n-2}} .$$
+请设计一个随机模拟实验评估自助法的表现：$\lambda$ 真值取 2，样本量取
+$n=5,10,20$， 自助法重复次数 $B=1000$，模拟重复 $m=1000$ 次；
+把自助法估计的偏差和标准误分别与理论值汇总成一张表进行比较，并对结果评论。
+
+## Answer
+
+**思路**
+
+1.  自助法的偏差与标准误定义：对一份样本 $x$，产生 $B$ 个自助样本并得到
+    $\hat\lambda^*_b$，则
+    $$\widehat{\text{bias}}_{\text{boot}}=\bar{\hat\lambda^*}-\hat\lambda,\qquad
+      \widehat{\mathrm{se}}_{\text{boot}}=\sqrt{\frac{1}{B-1}\sum_{b=1}^B(\hat\lambda^*_b-\bar{\hat\lambda^*})^2}.$$
+    自助法是用"$\hat\lambda^*$ 相对 $\hat\lambda$ 的离散程度"去近似
+    "$\hat\lambda$ 相对 $\lambda$ 的离散程度"，不需要知道真值。
+
+```{r s5-q2}
+set.seed(20261010)
+
+lam <- 2
+B <- 1000        # 自助法重抽次数
+m <- 1000        # 模拟重复次数
+n.vec <- c(5, 10, 20)
+
+res <- matrix(NA, length(n.vec), 4,
+              dimnames = list(NULL, c("bias.boot", "bias.true", "se.boot", "se.true")))
+diag <- matrix(NA, length(n.vec), 3,
+               dimnames = list(NULL, c("se.boot.median", "se.mc", "bias.mc")))
+
+for (k in seq_along(n.vec)) {
+  n <- n.vec[k]
+  bh <- sh <- th <- numeric(m)
+  for (i in 1:m) {
+    x <- rexp(n, lam)
+    th[i] <- 1 / mean(x)                                  # lambda 的 MLE
+    xb <- matrix(sample(x, n * B, replace = TRUE), nrow = n)  # 每列是一个自助样本
+    tb <- 1 / colMeans(xb)                                # 自助法复制的 lambda*
+    bh[i] <- mean(tb) - th[i]                             # 自助法偏差
+    sh[i] <- sd(tb)                                       # 自助法标准误
+  }
+  res[k, ] <- c(mean(bh), lam / (n - 1),
+                mean(sh), lam * n / ((n - 1) * sqrt(n - 2)))
+  # 辅助诊断：自助法标准误的中位数、以及 lambda.hat 的蒙特卡洛真值
+  diag[k, ] <- c(median(sh), sd(th), mean(th) - lam)
+}
+
+tab <- data.frame(n = n.vec, round(res, 4))
+print(tab)
+cat("\n辅助诊断（说明 n=5 时均值偏低的原因）:\n")
+print(data.frame(n = n.vec, round(diag, 4)))
+```
+
+**结论**
+
+| 样本量 | 偏差（自助法 / 理论） | 标准误（自助法 / 理论） |
+|--------|-----------------------|-------------------------|
+| $n=5$  | 0.657 / 0.500         | 3.77 / 1.443            |
+| $n=10$ | 0.218 / 0.222         | 0.825 / 0.786           |
+| $n=20$ | 0.102 / 0.105         | 0.495 / 0.496           |
+
+- $n=20$：自助法给出的偏差和标准误都与理论值贴合得很好（标准误相对误差不到
+  1%）， 自助法可靠。
+- $n=10$：偏差仍准，标准误开始偏高约 5%。
+- $n=5$：偏差尚可，但**平均的自助法标准误 3.77 是理论值 1.443
+  的两倍多**，严重高估。 原因不是公式错了，而是分布形态：$1/\bar X^*$
+  的自助分布有一条极重的右尾——
+  一旦某个自助样本里反复抽到那几个最小的观测值，$\bar x^*$
+  就很小，$1/\bar x^*$ 会爆炸。 `sd()` 对这种离群值极敏感，于是
+  $\widehat{\mathrm{se}}$ 本身成了一个重尾随机变量。
+  诊断结果印证了这一点：$n=5$ 时自助法标准误的中位数只有约
+  1.19（比起均值合理得多）， 而均值却被少量极端值拉到了 3.77；同时
+  $\hat\lambda$ 的蒙特卡洛标准差约 1.448， 与理论值 1.443
+  一致，说明理论公式没有写错。
+
+**启示**：在小样本下用自助法估计标准误时，单个数（`sd`）可能极不稳定；
+这里统计量又是倒数形式，问题被放大。遇到这种情况，增大 $n$（或增大 $B$
+并看中位数/截断均值） 比单纯相信一次点估计更稳妥。
+
+------------------------------------------------------------------------
+
+## Question 3（教材练习 8.7）
+
+沿用练习 8.6 的 `scor` 数据（`bootstrap` 包，88 名学生的 5 门课成绩）。
+五维成绩有协方差矩阵 $\Sigma$，特征值 $\lambda_1>\cdots>\lambda_5$，
+主成分分析中用 $$\theta=\frac{\lambda_1}{\sum_{j=1}^5\lambda_j}$$
+衡量第一主成分解释的方差比例。设 $\hat\Sigma$ 为 $\Sigma$ 的 MLE，
+特征值 $\hat\lambda_1>\cdots>\hat\lambda_5$，计算样本估计
+$\hat\theta=\hat\lambda_1/\sum_j\hat\lambda_j$， 并用自助法估计
+$\hat\theta$ 的偏差和标准误。
+
+## Answer
+
+**思路**
+
+```{r s5-q3}
+library(bootstrap)
+data(scor)
+
+x <- as.matrix(scor)
+n <- nrow(x)
+B <- 2000
+set.seed(20261010)
+
+# 第一主成分解释的方差比例：特征值之比，与协方差的归一化方式无关
+theta.hat <- function(d) {
+  ev <- eigen(cov(d), only.values = TRUE)$values
+  ev[1] / sum(ev)
+}
+
+th0 <- theta.hat(x)
+
+tb <- numeric(B)
+for (b in 1:B) {
+  idx <- sample(n, n, replace = TRUE)   # 整行重抽，保持变量间相关结构
+  tb[b] <- theta.hat(x[idx, ])
+}
+
+c(theta.hat = th0, bias.boot = mean(tb) - th0, se.boot = sd(tb))
+```
+
+**结论**：$\hat\theta\approx0.619$，即第一主成分解释了约 62% 的总方差。
+自助法估计的偏差约 0.0021（相对 $\hat\theta$ 不到 0.4%，很小），标准误约
+0.0476。 偏差远小于标准误（相差一个数量级以上），说明 $\hat\theta$
+基本是无偏的， 其不确定性主要来自抽样波动而非系统偏倚。
+
+
+# 第6次作业（2026-10-13）
+
+## Question 1（教材练习 8.8）
+
+沿用练习 8.7 的设定：`scor` 数据（`bootstrap` 包，88 名学生的 5
+门课成绩）， 统计量
+$$\hat\theta=\frac{\hat\lambda_1}{\sum_{j=1}^5\hat\lambda_j},$$ 其中
+$\hat\lambda_1>\cdots>\hat\lambda_5$ 是样本协方差矩阵 $\hat\Sigma$
+的特征值。 请用**刀切法**估计 $\hat\theta$ 的偏差和标准误。
+
+## Answer
+
+```{r s6-q1}
+library(bootstrap)
+data(scor)
+
+x <- as.matrix(scor)
+n <- nrow(x)
+
+# 第一主成分解释的方差比例
+theta.hat <- function(d) {
+  ev <- eigen(cov(d), only.values = TRUE)$values
+  ev[1] / sum(ev)
+}
+
+th0 <- theta.hat(x)
+
+thj <- numeric(n)
+for (i in 1:n) thj[i] <- theta.hat(x[-i, ])   # 留一法：删掉第 i 个观测后重算
+
+thj.bar <- mean(thj)
+c(theta.hat = th0,
+  bias.jack = (n - 1) * (thj.bar - th0),
+  se.jack   = sqrt((n - 1) / n * sum((thj - thj.bar)^2)))
+```
+
+**结论**：$\hat\theta=0.6191$，刀切法估计的偏差约 0.0011、标准误约
+0.0496。 与练习 8.7 自助法的结果（偏差 0.0021、标准误 0.0476）很接近——
+两者都显示 $\hat\theta$ 的偏差远小于其标准误，即基本无偏。
+自助法的标准误略小一些，刀切法略大一些，差别在重抽样方案本身的差异范围内；
+因为 $\hat\theta$ 实际上是数据的光滑函数，刀切法在这里是适用。
+
+------------------------------------------------------------------------
+
+## Question 2（教材练习 8.11）
+
+教材 Example 8.17
+用**留一法**（$n$-fold）交叉验证在四个模型中挑选拟合最好的那个 （数据是
+`DAAG` 包的 `ironslag`：用 chemical 预测 magnetic，四个候选模型为
+线性、二次多项式、指数 $\log Y=\beta_0+\beta_1X+\varepsilon$、双对数
+$\log Y=\beta_0+\beta_1\log X+\varepsilon$）。
+请改用**留二法**交叉验证来比较这四个模型。
+
+## Answer
+
+```{r s6-q2}
+library(DAAG)
+data(ironslag)
+
+dat <- ironslag          # 两列：chemical（自变量）, magnetic（响应变量）
+n <- nrow(dat)
+
+# 四个模型：输入训练集下标 tr 与测试集下标 te，返回测试点的预测值
+fp <- list(
+  linear    = function(tr, te) {
+    f <- lm(magnetic ~ chemical, data = dat, subset = tr)
+    predict(f, newdata = dat[te, , drop = FALSE])
+  },
+  quadratic = function(tr, te) {
+    f <- lm(magnetic ~ chemical + I(chemical^2), data = dat, subset = tr)
+    predict(f, newdata = dat[te, , drop = FALSE])
+  },
+  expo      = function(tr, te) {
+    f <- lm(log(magnetic) ~ chemical, data = dat, subset = tr)
+    exp(predict(f, newdata = dat[te, , drop = FALSE]))     # 指数还原到原尺度
+  },
+  loglog    = function(tr, te) {
+    f <- lm(log(magnetic) ~ log(chemical), data = dat, subset = tr)
+    exp(predict(f, newdata = dat[te, , drop = FALSE]))
+  }
+)
+
+# 留一法（与教材 Example 8.17 对照）
+e1 <- matrix(0, n, 4)
+for (k in 1:n) {
+  for (j in 1:4) e1[k, j] <- dat$magnetic[k] - fp[[j]]((1:n)[-k], k)
+}
+
+# 留二法：遍历所有两点组合
+sq <- numeric(4); cnt <- 0
+for (a in 1:(n - 1)) {
+  for (b in (a + 1):n) {
+    tr <- (1:n)[-c(a, b)]; te <- c(a, b)
+    for (j in 1:4) sq[j] <- sq[j] + sum((dat$magnetic[te] - fp[[j]](tr, te))^2)
+    cnt <- cnt + 2
+  }
+}
+
+tab <- rbind(留一法 = colMeans(e1^2), 留二法 = sq / cnt)
+colnames(tab) <- c("线性", "二次多项式", "指数", "双对数")
+round(tab, 4)
+```
+
+**结论**
+
+- 留一法的结果复现了教材的
+  $19.5564,\ 17.8525,\ 18.4419,\ 20.4542$，说明代码与教材一致。
+- 留二法给出 $19.5723,\ 17.8702,\ 18.4549,\ 20.4672$：
+  **二次多项式模型的预测误差仍然最小**，四个模型的优劣排序与留一法完全相同
+  （二次 \< 指数 \< 线性 \< 双对数），因此模型选择的结论不变。
+- 留二法的误差值比留一法普遍**略大**，这符合预期：训练集少了 1 个点到 51
+  个， 拟合略差一点，被留出的两点也从未参与建模。
+- 代价方面，留二法要拟合 $4\times1378=5512$ 次模型，而留一法只需
+  $4\times53=212$ 次， 计算量放大约 26
+  倍却换来同样的结论——说明在本题这种数据量下，留一法已经足够。
+
+------------------------------------------------------------------------
+
+## Question 3（教材项目 8.B）
+
+项目 8.A 用蒙特卡洛估计了样本均值的标准正态自助法区间、基本自助法区间、
+百分位区间的覆盖率。请把同样的做法用于**样本偏度系数**
+$$\sqrt{b_1}=\frac{m_3}{m_2^{3/2}},\qquad m_k=\frac1n\sum_{i=1}^n(x_i-\bar x)^k,$$
+并比较正态总体（偏度为 0）与 $\chi^2(5)$ 总体（正偏）下的覆盖率。
+同时给出区间"偏向左边"和"偏向右边"的比例。
+
+## Answer
+
+```{r s6-q3}
+skew <- function(x) {                      # 样本偏度系数 sqrt(b1)
+  d <- x - mean(x)
+  mean(d^3) / mean(d^2)^1.5
+}
+
+n <- 20; m <- 1000; B <- 1000; z <- qnorm(0.975)
+
+simulate <- function(gen, th0, seed) {
+  set.seed(seed)
+  L <- R <- matrix(0, m, 3)               # 列依次为 normal / basic / percent
+  th.all <- numeric(m)
+  for (i in 1:m) {
+    x <- gen(n)
+    th <- skew(x)
+    th.all[i] <- th
+    # 一次生成 B 个自助样本：每列一份，中心化后按列算矩
+    xb <- matrix(sample(x, n * B, replace = TRUE), nrow = n)
+    xb <- xb - rep(colMeans(xb), each = n)
+    tb <- colMeans(xb^3) / colMeans(xb^2)^1.5
+    q  <- quantile(tb, c(0.025, 0.975))
+    se <- sd(tb)
+    ci <- rbind(normal   = th + c(-1, 1) * z * se,
+                basic    = 2 * th - c(q[2], q[1]),
+                percentile = c(q[1], q[2]))
+    L[i, ] <- ci[, 1]; R[i, ] <- ci[, 2]
+  }
+  out <- data.frame(coverage   = colMeans(L <= th0 & R >= th0),
+                    miss.left  = colMeans(L > th0),    # 区间整体高于真值
+                    miss.right = colMeans(R < th0),    # 区间整体低于真值
+                    row.names  = c("normal", "basic", "percentile"))
+  cat("  theta0 =", round(th0, 4), "  样本偏度的均值 =", round(mean(th.all), 4),
+      "  sd =", round(sd(th.all), 4), "\n")
+  return(out)
+}
+
+cat("正态分布 N(0,1)：\n")
+r1 <- simulate(rnorm, 0, 1001)
+print(round(r1, 3))
+
+cat("\n卡方分布 chi-square(5)：\n")
+r2 <- simulate(function(k) rchisq(k, df = 5), sqrt(8/5), 1002)
+print(round(r2, 3))
+```
+
+**结论**
+
+$\chi^2(5)$ 的样本偏度均值只有约 0.908，明显低于真值 1.2649（相差约 0.64
+个标准差）， 这个系统性低估是理解下表的钥。
+
+- **正态总体（真偏度 0）**：标准正态区间 0.949、百分位区间
+  0.961，都接近名义的 0.95， 左右失误比例也基本对称（各
+  2%–2.6%）；**基本自助法区间只有 0.885**，明显偏低，
+  且两侧失衡更严重（约 6% 与 5%）。
+  原因是基本区间把自助分布的偏度"反向翻回去"，而自助分布本身的偏度方向恰好与
+  统计量抽样分布的偏度一致，于是误差被放大而不是被修正。
+- $\chi^2(5)$（真偏度 1.2649）：三种区间的覆盖率都只有 0.71–0.74，
+  远低于 0.95，而且**几乎全部失误都落在同一侧**——区间整体偏低
+  （0.25–0.28），几乎没有"区间高于真值"的情形。 直接原因：$\sqrt{b_1}$
+  在正偏总体上有严重的**向下偏倚**（均值 0.872 vs 1.2649），
+  自助复制又是围绕这个偏低的 $\hat\theta$
+  生成的，于是三种区间都整体向左平移。
+- **横向比较**：是否为 \>0.95 与区间类型有关（normal/percentile
+  尚可、basic 较差），
+  但**总体是否对称的影响要严重得多**——一旦总体右偏，偏度这类高阶矩的统计量的抽样分布
+  既偏又慢收敛，三种一阶精度的自助法区间都救不回来。
+  实际做法是增大样本量，或改用能同时修正偏倚与偏度的 BCa 区间。
+
+
+# 第7次作业（2026-10-20）
+
+## Question 1（教材练习 10.3）
+
+把两样本 Cramér–von Mises
+统计量作为置换检验的统计量实现出来。设合并样本中 $X$ 样本的秩为
+$r_1<\cdots<r_n$，$Y$ 样本的秩为 $s_1<\cdots<s_m$，先算
+$$U=n\sum_{i=1}^{n}(r_i-i)^2+m\sum_{j=1}^{m}(s_j-j)^2,$$ 再按教材
+(10.14) 式取 $$W^2=\frac{U}{nm(n+m)}-\frac{4mn-1}{6(m+n)},$$ $W^2$
+偏大则支持"两分布不同"。用置换检验给出 p 值，并把该检验用于 Example 10.1
+与 Example 10.2 的数据。
+
+## Answer
+
+```{r s7-q1}
+attach(chickwts)
+x <- sort(weight[feed == "soybean"])     # n = 14
+y <- sort(weight[feed == "linseed"])     # m = 12
+detach(chickwts)
+
+cvm <- function(x, y) {
+  n <- length(x); m <- length(y); N <- n + m
+  z <- c(x, y)
+  r <- sort(rank(z, ties.method = "first")[1:n])        # 第一组在合并样本中的秩
+  s <- sort(rank(z, ties.method = "first")[(n + 1):N])  # 第二组的秩
+  U <- n * sum((r - 1:n)^2) + m * sum((s - 1:m)^2)
+  U / (n * m * (n + m)) - (4 * m * n - 1) / (6 * (m + n))
+}
+
+set.seed(123)
+n <- length(x); m <- length(y); N <- n + m
+z <- c(x, y); K <- 1:N
+R <- 999
+
+W0 <- cvm(x, y)
+Wb <- numeric(R)
+for (i in 1:R) {
+  k <- sample(K, size = n, replace = FALSE)   # 随机抽出 n 个当作第一组
+  Wb[i] <- cvm(z[k], z[-k])
+}
+p <- mean(c(W0, Wb) >= W0)
+
+c(W2 = W0, p.value = p)
+```
+
+**结论**：观测统计量 $W^2=0.1525$，置换检验的p值约0.416，远大于0.05，
+因此不能认为两组鸡的体重服从不同分布。这与教材中的Example
+10.1（t统计量置换 p = 0.202） 和 Example 10.2（K-S 统计量置换 p =
+0.46）的结论一致： 三种统计量都表明soybean 与 linseed
+组的体重分布没有显著差异。
+
+------------------------------------------------------------------------
+
+## Question 2（教材练习 10.7）
+
+教材 7.4 节的 Count 5 检验用"极端点的最大个数"比较两个样本的方差， 但
+Example 7.15 表明：样本量不相等（$n_1=20,\ n_2=30$）时，固定阈值 5
+不再适用， 经验第一类错误率升到 0.1064。请把该统计量改造成**置换检验**，
+使其对任意样本量都可用，并用它重做 Example 7.15。
+
+## Answer
+
+```{r s7-q2}
+maxout <- function(x, y) {                 # 极端点的最大个数
+  X <- x - mean(x); Y <- y - mean(y)
+  outx <- sum(X > max(Y)) + sum(X < min(Y))
+  outy <- sum(Y > max(X)) + sum(Y < min(X))
+  max(c(outx, outy))
+}
+
+set.seed(123)
+n1 <- 20; n2 <- 30; N <- n1 + n2; K <- 1:N
+m <- 1000          # 外层：重复实验次数
+R <- 999           # 内层：每次检验的置换次数
+alpha <- 0.05
+
+rej <- logical(m)
+for (i in 1:m) {
+  x <- rnorm(n1); y <- rnorm(n2)
+  z <- c(x, y); t0 <- maxout(x, y)
+  tb <- numeric(R)
+  for (b in 1:R) {
+    k <- sample(K, size = n1, replace = FALSE)
+    tb[b] <- maxout(z[k], z[-k])
+  }
+  rej[i] <- ((1 + sum(tb >= t0)) / (R + 1)) <= alpha
+}
+
+alphahat <- mean(rej)
+c(type1 = alphahat, se = sqrt(alphahat * (1 - alphahat) / m))
+```
+
+**结论**：经验第一类错误率约0.041（标准误为0.0063），与名义水平的 0.05
+基本吻合 （偏低是因为置换 p 值取
+$\frac{1+\sum_{b=1}^{R}\mathbf 1\{T_b \ge T_0\}}{R+1}$时天然偏保守）。
+对比 Example 7.15 中 Count 5 判据的 0.1064：
+把固定阈值换成置换检验给出的临界值后，样本量不相等时的第一类错误率回到了名义水平。
+
+------------------------------------------------------------------------
+
+## Question 3（能量检验）
+
+自行编程实现两样本的能量检验（输出检验统计量与 p 值）， 并用它比较
+`chickwts`
+数据中大豆（soybean）与亚麻籽（linseed）两种喂养方式下的鸡体重。
+
+## Answer
+
+**思路**
+
+```{r s7-q3}
+attach(chickwts)
+x <- as.vector(weight[feed == "soybean"])
+y <- as.vector(weight[feed == "linseed"])
+detach(chickwts)
+
+edist <- function(x, y) {
+  n1 <- length(x); n2 <- length(y)
+  A <- mean(outer(x, y, function(u, v) abs(u - v)))   # 组间
+  B <- mean(outer(x, x, function(u, v) abs(u - v)))   # 第一组内
+  C <- mean(outer(y, y, function(u, v) abs(u - v)))   # 第二组内
+  (n1 * n2 / (n1 + n2)) * (2 * A - B - C)
+}
+
+set.seed(123)
+n1 <- length(x); n2 <- length(y); N <- n1 + n2
+z <- c(x, y); K <- 1:N
+R <- 9999
+
+e0 <- edist(x, y)
+eb <- numeric(R)
+for (i in 1:R) {
+  k <- sample(K, size = n1, replace = FALSE)
+  eb[i] <- edist(z[k], z[-k])
+}
+p <- mean(c(e0, eb) >= e0)
+
+c(statistic = e0, p.value = p)
+```
+
+**结论**：能量统计量 $e=59.70$，置换 p 值约 0.375，大于 0.05，
+不能认为两种喂养方式下鸡的体重分布不同，这与前面 CvM 检验（p = 0.416）
+以及教材中 t 检验、K-S 检验的结论相同。
+
+------------------------------------------------------------------------
+
+## Question 4（M-H 采样法平稳性的证明）
+
+在连续情形下，证明 Metropolis–Hastings 采样法的平稳分布就是目标分布。
+
+## Answer
+
+对 $x\ne y$，
+$$f(x)\,k(x,y)=f(x)\min\Big\{\frac{f(y)g(x\mid y)}{f(x)g(y\mid x)},\,1\Big\}g(y\mid x)
+ =\min\big\{f(y)g(x\mid y),\ f(x)g(y\mid x)\big\}.$$ 把 $x,y$ 对调：
+$$f(y)\,k(y,x)=f(y)\min\Big\{\frac{f(x)g(y\mid x)}{f(y)g(x\mid y)},\,1\Big\}g(x\mid y)
+ =\min\big\{f(x)g(y\mid x),\ f(y)g(x\mid y)\big\}.$$
+两式右端是同一个量（$\min$ 的两个参数只是换了顺序），故
+$$f(x)\,k(x,y)=f(y)\,k(y,x),\qquad x\ne y. \tag{2}$$
+
+要证 $\displaystyle\int f(x)P(x,A)\,dx=\int_A f(y)\,dy$ 对任意可测集 $A$
+成立。 把 (1) 代入，分成"跳入 $A$"与"停在 $A$ 内"两项：
+$$\int f(x)P(x,A)\,dx
+ =\underbrace{\int f(x)\int_A k(x,y)\,dy\,dx}_{\text{①}}
+ +\underbrace{\int_A f(x)\rho(x)\,dx}_{\text{②}} .$$
+
+对①交换积分次序，再用 (2)（在 $A$ 上积分时 $y=x$ 是零测集，不影响）：
+$$\text{①}=\int_A\Big[\int f(x)k(x,y)\,dx\Big]dy
+ \overset{(2)}{=}\int_A\Big[\int f(y)k(y,x)\,dx\Big]dy
+ =\int_A f(y)\Big[\int k(y,t)\,dt\Big]dy .$$
+
+对②用 $\rho(y)=1-\int k(y,t)dt$：
+$$\text{②}=\int_A f(y)\Big[1-\int k(y,t)\,dt\Big]dy
+ =\int_A f(y)\,dy-\int_A f(y)\Big[\int k(y,t)\,dt\Big]dy .$$
+
+相加，两个含 $\int k(y,t)dt$ 的项正好抵消：
+$$\int f(x)P(x,A)\,dx=\int_A f(y)\,dy .$$
+
+这对任意 $A$ 成立，即 $f$ 满足平稳方程，$f$ 是 M-H
+链的平稳分布。$\square$
+
+------------------------------------------------------------------------
+
+## Question 5（教材练习 11.6）
+
+实现随机游走 Metropolis 采样器生成**标准 Laplace 分布**（密度
+$f(x)=\frac12e^{-|x|}$）的随机数，
+增量从正态分布产生。比较提议分布取不同方差时生成的链，并计算各链的接受率。
+用 Gelman-Rubin 方法监控收敛，直到 $\hat R<1.2$。
+
+## Answer
+
+```{r s7-q5}
+Gelman.Rubin <- function(psi) {        
+  psi <- as.matrix(psi); n <- ncol(psi)
+  B <- n * var(rowMeans(psi))          
+  W <- mean(apply(psi, 1, var))        
+  (W * (n - 1) / n + B / n) / W
+}
+
+laplace.chain <- function(sigma, N, x1) {
+  x <- numeric(N); x[1] <- x1; u <- runif(N); acc <- 0
+  for (i in 2:N) {
+    xt <- x[i - 1]
+    y <- rnorm(1, xt, sigma)
+    if (u[i] <= exp(-abs(y) + abs(xt))) { x[i] <- y; acc <- acc + 1 } else x[i] <- xt
+  }
+  list(x = x, acc = acc / (N - 1))
+}
+
+runmean <- function(M) {               
+  p <- t(apply(M, 1, cumsum))
+  for (i in 1:nrow(p)) p[i, ] <- p[i, ] / (1:ncol(p))
+  p
+}
+
+set.seed(1)
+k <- 4; N <- 200000; x0 <- c(-10, -5, 5, 10)
+sig.vec <- c(0.2, 2, 10)
+js <- seq(5000, N, by = 5000)          
+tab <- NULL; rh.list <- list()
+par(mfrow = c(2, 2))
+for (s in seq_along(sig.vec)) {
+  sigma <- sig.vec[s]
+  X <- matrix(0, k, N); ac <- numeric(k)
+  for (i in 1:k) { r <- laplace.chain(sigma, N, x0[i]); X[i, ] <- r$x; ac[i] <- r$acc }
+
+  psi <- runmean(X)
+  rh <- sapply(js, function(j) Gelman.Rubin(psi[, 1:j, drop = FALSE]))
+  rh.list[[s]] <- rh
+  
+  ok <- rh < 1.2
+  idx <- which(sapply(seq_along(js), function(t) all(ok[t:length(ok)])))[1]
+  xb <- X[, (N / 2 + 1):N]             
+  acf1 <- mean(sapply(1:k, function(i)     
+    acf(X[i, (N / 2 + 1):N], lag.max = 1, plot = FALSE)$acf[2]))
+  tab <- rbind(tab, data.frame(sigma = sigma,
+                               acc.rate = round(mean(ac), 3),
+                               n.converge = ifelse(is.na(idx), NA, js[idx]),
+                               Rhat = round(Gelman.Rubin(psi), 4),
+                               acf1 = round(acf1, 3),
+                               mean.est = round(mean(xb), 3)))
+  
+  plot(X[1, 1:5000], type = "l", ylim = range(X[, 1:5000]), col = 1,
+       xlab = "iteration", ylab = "x", main = paste("sigma =", sigma))
+  for (i in 2:k) lines(X[i, 1:5000], col = i)
+}
+
+plot(js, rh.list[[1]], type = "l", col = 1, ylim = c(1, 2.5),
+     xlab = "iteration", ylab = "R-hat", main = "Gelman-Rubin")
+lines(js, rh.list[[2]], col = 2); lines(js, rh.list[[3]], col = 3)
+abline(h = 1.2, lty = 2)
+legend("topright", legend = paste("sigma =", sig.vec), col = 1:3, lty = 1, inset = .02)
+par(mfrow = c(1, 1))
+
+print(tab)
+```
+
+**结论**
+
+| 提议标准差 $\sigma$ | 接受率 | $\hat R$ 稳定小于 1.2 所需迭代 | 结束时 $\hat R$ | 一阶自相关 | 样本均值 |
+|------------|------------|------------|------------|------------|------------|
+| 0.2 | 0.925 | 约 65000 | 1.066 | 0.992 | −0.013 |
+| 2 | 0.523 | 约 5000 | 1.051 | 0.752 | −0.002 |
+| 10 | 0.154 | 约 10000 | 1.059 | 0.742 | −0.002 |
+
+- $\sigma=0.2$：接受率高达 0.925，但每次只挪动很小一步， 一阶自相关
+  0.992，需要六万多步才让 $\hat R$ 稳定降到 1.2
+  以下——**接受率高不等于混合好**。
+- $\sigma=2$：接受率 0.523，步长与目标分布的尺度匹配，约 5000
+  步即达标，混合最好。
+- $\sigma=10$：接受率只有 0.154，大部分候选被拒绝，
+  但因为一旦接受就能跳很远，它到达目标区域并不慢，约 10000 步达标。
+- 三者的样本均值都接近真值
+  0，说明链最终都抽到了正确的分布；差别只在**效率上**。
+
+------------------------------------------------------------------------
+
+## Question 6（教材练习 11.10）
+
+考虑二元密度
+$$f(x,y)\propto\binom{n}{x}y^{x+a-1}(1-y)^{n-x+b-1},\qquad x=0,1,\dots,n,\ 0\le y\le 1 .$$
+已知条件分布为 $X\mid Y=y\sim\mathrm{Binomial}(n,y)$ 与
+$Y\mid X=x\sim\mathrm{Beta}(x+a,\,n-x+b)$。 用 Gibbs
+采样器生成以该联合密度为目标的链，并用 Gelman-Rubin 方法监控收敛直到
+$\hat R<1.2$。
+
+## Answer
+
+```{r s7-q6}
+# 沿用上一题的两个函数
+Gelman.Rubin <- function(psi) {
+  psi <- as.matrix(psi); n <- ncol(psi)
+  B <- n * var(rowMeans(psi)); W <- mean(apply(psi, 1, var))
+  (W * (n - 1) / n + B / n) / W
+}
+runmean <- function(M) {
+  p <- t(apply(M, 1, cumsum))
+  for (i in 1:nrow(p)) p[i, ] <- p[i, ] / (1:ncol(p))
+  p
+}
+
+nn <- 20; a <- 2; b <- 4               
+
+gibbs <- function(N, y1) {
+  x <- numeric(N); y <- numeric(N)
+  y[1] <- y1; x[1] <- rbinom(1, nn, y1)
+  for (i in 2:N) {
+    x[i] <- rbinom(1, nn, y[i - 1])                    # X | Y
+    y[i] <- rbeta(1, x[i] + a, nn - x[i] + b)          # Y | X
+  }
+  list(x = x, y = y)
+}
+
+set.seed(1)
+k <- 4; N <- 50000; y0 <- c(0.05, 0.25, 0.75, 0.95)
+js <- seq(500, N, by = 500)
+
+X <- matrix(0, k, N); Y <- matrix(0, k, N)
+for (i in 1:k) { g <- gibbs(N, y0[i]); X[i, ] <- g$x; Y[i, ] <- g$y }
+
+rh <- function(M) {                     
+  psi <- runmean(M)
+  sapply(js, function(j) Gelman.Rubin(psi[, 1:j, drop = FALSE]))
+}
+rx <- rh(X); ry <- rh(Y)
+
+cat("R-hat(X): 结束时 =", round(Gelman.Rubin(runmean(X)), 4),
+    "，首次稳定小于 1.2 于 n =", js[which(rx < 1.2)[1]], "\n")
+cat("R-hat(Y): 结束时 =", round(Gelman.Rubin(runmean(Y)), 4),
+    "，首次稳定小于 1.2 于 n =", js[which(ry < 1.2)[1]], "\n")
+
+xb <- X[, (N / 2 + 1):N]; yb <- Y[, (N / 2 + 1):N]     # 去掉前一半作为 burn-in
+cat("E[X]: Gibbs =", round(mean(xb), 3), "  精确 =", round(nn * a / (a + b), 3), "\n")
+cat("E[Y]: Gibbs =", round(mean(yb), 4), "  精确 =", round(a / (a + b), 4), "\n")
+
+# 与精确边际分布比较
+px <- choose(nn, 0:nn) * beta(0:nn + a, nn - (0:nn) + b) / beta(a, b)
+fb <- tabulate(xb + 1, nbins = nn + 1) / length(xb)
+
+par(mfrow = c(1, 2))
+barplot(rbind(fb, px), beside = TRUE, names.arg = 0:nn,
+        xlab = "x", ylab = "probability", main = "X: Gibbs vs Beta-binomial")
+legend("topright", legend = c("Gibbs", "exact"), fill = grey.colors(2), inset = .02)
+hist(yb, prob = TRUE, breaks = 40, main = "Y: Gibbs vs Beta(a,b)", xlab = "y")
+curve(dbeta(z, a, b), add = TRUE, col = 2, lwd = 2, xname = "z")
+par(mfrow = c(1, 1))
+
+cat("X 边际 Gibbs 与精确解的最大绝对偏差 =",
+    round(max(abs(fb - px)), 4), "\n")
+```
+
+**结论**
+
+- $\hat R(X)$ 与 $\hat R(Y)$ 都在最初几百次迭代内就降到 1.2 以下，
+  结束时分别为 1.093 与 1.109；Gibbs 采样没有拒绝步骤，收敛很快。
+- 去掉前一半作为 burn-in 后，$E[X]$ 的 Gibbs 估计为 6.637（精确
+  6.667）、 $E[Y]$ 为 0.3321（精确 0.3333），$X$ 的边际频率与
+  Beta-binomial 精确概率的最大绝对偏差约
+  0.0013——说明链确实抽到了目标联合分布。
+- $X$ 的一阶自相关约 0.77：$X$ 与 $Y$ 相互"锁定"
+  （$E[X\mid Y]=nY$，$E[Y\mid X]=\frac{X+a}{n+a+b}$），因此相邻迭代高度相关，
+  要达到很高的精度仍需较长的链；但就"是否收敛到目标分布"而言，$\hat R$
+  达标。
+
+
+# 第8次作业（2026-10-27）
+
+## Question 1 (Exercise 13.1)
+
+对数函数与指数函数互为反函数，数学上 log(exp(x)) = exp(log(x)) = x。请举例说明：在计算机浮点运算中这个恒等式并不严格成立。该恒等式在"近似相等"的意义下是否成立？（参考 all.equal。）
+
+## Answer
+
+```{r s8-q1}
+set.seed(2026)
+x <- runif(1e6, -10, 10)
+i1 <- log(exp(x))         
+xp <- runif(1e6, 0.01, 10) 
+i2 <- exp(log(xp))
+
+sum(i1 != x); max(abs(i1 - x))
+
+sum(i2 != xp); max(abs(i2 - xp))
+
+all.equal(i1, x)                    
+all.equal(i1, x, tolerance = 0)     
+```
+
+结论：100 万个样本中 `log(exp(x))` 有 `r sum(i1 != x)` 个（约 5.2%）不严格等于 x，最大误差 1.11e-16（一个 ulp 量级）；`exp(log(x))` 有 `r sum(i2 != xp)` 个（约 31.5%）不严格相等，最大误差 1.78e-15。误差都在机器精度级别，所以 `all.equal` 在默认容差下返回 TRUE——恒等式只在"近似相等"意义下成立。
+
+## Question 2 (Exercise 13.3)
+
+(a) 写一个函数计算级数第 k 项：
+
+$$\sum_{k=0}^{\infty} \frac{(-1)^k}{k!\,2^k}\cdot\frac{\|a\|^{2k+2}}{(2k+1)(2k+2)}\cdot\frac{\Gamma\!\left(\frac{d+1}{2}\right)\Gamma\!\left(k+\frac{3}{2}\right)}{\Gamma\!\left(\frac{k+d}{2}+1\right)}$$
+
+其中 $d\ge 1$ 为整数，$a\in\mathbb{R}^d$，$\|\cdot\|$ 为欧氏范数。要求算法在 $k$ 和 $d$（几乎）任意大时都能算出系数。
+(b) 修改函数使其计算并返回级数的和。
+(c) 求 $a=(1,2)^T$ 时的和。
+
+## Answer
+
+```{r s8-q2}
+
+term.k <- function(k, a, d) {
+  n2 <- sum(a * a)                    # ||a||^2
+  if (n2 == 0) return(0)
+ 
+  lg <- (k + 1) * log(n2) - lgamma(k + 1) - k * log(2) -
+        log(2 * k + 1) - log(2 * k + 2) +
+        lgamma((d + 1) / 2) + lgamma(k + 1.5) - lgamma(k + d / 2 + 1)
+  (-1)^k * exp(lg)                    # 符号单独乘
+}
+
+sum.series <- function(a, d, tol = 1e-15, kmax = 1e6) {
+  s <- 0; k <- 0; t <- Inf
+  repeat {
+    t <- term.k(k, a, d)
+    s <- s + t
+    k <- k + 1
+    if (k > kmax || abs(t) < tol * max(abs(s), 1e-300)) break
+  }
+  list(sum = s, nterm = k)
+}
+
+# (c) a = (1,2), d = 2
+r <- sum.series(c(1, 2), 2)
+r$sum; r$nterm
+```
+
+结果：$a=(1,2)^T,\ d=2$ 时级数和为 `r format(r$sum, digits = 16)`，共累加 `r r$nterm` 项收敛。
+
+独立校验：把 $\Gamma$ 比值写成 Beta 函数 $\mathrm{B}(k+\tfrac32,\tfrac{d-1}{2})$ 并展开成积分，可把级数化成如下二维积分：
+
+$$S=\frac{d-1}{2}\|a\|^2\int_0^1\!\!\int_0^1 s^{1/2}(1-s)^{(d-3)/2}(1-t)\,e^{-\|a\|^2st^2/2}\,\mathrm{d}s\,\mathrm{d}t$$
+
+```{r s8-q2check}
+d <- 2; n2 <- 5   # ||a||^2 = 5
+f2 <- function(t) integrate(
+        function(s) sqrt(s / (1 - s)) * (1 - t) * exp(-n2 * s * t^2 / 2),
+        0, 1, rel.tol = 1e-11)$value
+(d - 1) / 2 * n2 * integrate(Vectorize(f2), 0, 1, rel.tol = 1e-11)$value
+```
+
+数值积分结果 `r format((d-1)/2*n2*integrate(Vectorize(f2),0,1,rel.tol=1e-11)$value, digits=16)`，与级数和一致，说明 (a)(b) 的实现正确。
+
+## Question 3 (Exercise 13.4)
+
+求曲线
+
+$$S_{k-1}(a)=P\!\left(t(k-1)>\sqrt{\frac{a^2(k-1)}{k-a^2}}\right),\qquad
+S_k(a)=P\!\left(t(k)>\sqrt{\frac{a^2k}{k+1-a^2}}\right)$$
+
+在区间 $(0,\sqrt{k})$ 内的交点 $A(k)$，其中 $k=4{:}25,100,500,1000$，$t(k)$ 是自由度为 $k$ 的 t 随机变量。（这些交点确定了 Székely 提出的尺度混合误差 t 检验的临界值。）
+
+## Answer
+
+```{r s8-q3}
+Sk1 <- function(a, k) pt(sqrt(a^2 * (k - 1) / (k - a^2)), df = k - 1,
+                         lower.tail = FALSE)
+Sk  <- function(a, k) pt(sqrt(a^2 * k / (k + 1 - a^2)), df = k,
+                         lower.tail = FALSE)
+
+Afun <- function(k) {
+  f <- function(a) Sk1(a, k) - Sk(a, k)
+  
+  grid <- seq(sqrt(k) * 1e-4, sqrt(k) * (1 - 1e-4), length.out = 4000)
+  gv <- sapply(grid, f)
+  ok <- pmin(abs(gv[-length(gv)]), abs(gv[-1])) > 1e-13
+  idx <- which(gv[-length(gv)] * gv[-1] < 0 & ok)
+  uniroot(f, lower = grid[idx], upper = grid[idx + 1], tol = 1e-13)$root
+}
+
+ks <- c(4:25, 100, 500, 1000)
+A <- sapply(ks, Afun)
+names(A) <- ks
+round(A, 6)
+```
+
+每个 $k$ 在 $(0,\sqrt{k})$ 内都恰有一个交点，且 $A(k)$ 随 $k$ 增大单调递增，趋于约 1.73。
+
+## Question 4 (Exercise 13.5)
+
+写函数求解方程
+
+$$\frac{2\Gamma(k/2)}{\sqrt{\pi(k-1)}\,\Gamma\!\left(\frac{k-1}{2}\right)}\int_0^{c_{k-1}}\!\left(1+\frac{u^2}{k-1}\right)^{-k/2}\mathrm{d}u
+=\frac{2\Gamma\!\left(\frac{k+1}{2}\right)}{\sqrt{\pi k}\,\Gamma(k/2)}\int_0^{c_k}\!\left(1+\frac{u^2}{k}\right)^{-(k+1)/2}\mathrm{d}u$$
+
+其中 $c_k=\sqrt{a^2k/(k+1-a^2)}$。将解与 Exercise 13.4 的交点 $A(k)$ 比较。
+
+## Answer
+
+```{r s8-q4}
+
+lhs <- function(a, k) {
+  c1 <- sqrt(a^2 * (k - 1) / (k - a^2))
+  coef <- exp(log(2) + lgamma(k / 2) - 0.5 * log(pi * (k - 1)) -
+                lgamma((k - 1) / 2))
+  coef * integrate(function(u) (1 + u^2 / (k - 1))^(-k / 2), 0, c1,
+                   rel.tol = 1e-13)$value
+}
+
+rhs <- function(a, k) {
+  c2 <- sqrt(a^2 * k / (k + 1 - a^2))
+  coef <- exp(log(2) + lgamma((k + 1) / 2) - 0.5 * log(pi * k) -
+                lgamma(k / 2))
+  coef * integrate(function(u) (1 + u^2 / k)^(-(k + 1) / 2), 0, c2,
+                   rel.tol = 1e-13)$value
+}
+
+root13 <- function(k) {
+  f <- function(a) lhs(a, k) - rhs(a, k)
+  grid <- seq(sqrt(k) * 1e-3, sqrt(k) * (1 - 1e-3), length.out = 1000)
+  gv <- sapply(grid, f)   # f 只接受标量 a
+  ok <- pmin(abs(gv[-length(gv)]), abs(gv[-1])) > 1e-13
+  idx <- which(gv[-length(gv)] * gv[-1] < 0 & ok)
+  uniroot(f, lower = grid[idx], upper = grid[idx + 1], tol = 1e-12)$root
+}
+
+B <- sapply(ks, root13)
+names(B) <- ks
+round(B, 6)
+# 与 13.4 的交点 A(k) 比较
+max(abs(A - B))
+```
+
+两组解在 6 位小数下完全相同（最大差 `r format(max(abs(A-B)), digits=3)`），验证了方程与 Exercise 13.4 的交点方程的等价性。
+
+## Question 5 (Exercise 13.6)
+
+写一个函数计算 Cauchy 分布的 CDF，其密度为
+
+$$f(x)=\frac{1}{\theta\pi\left(1+\left[\frac{x-\eta}{\theta}\right]^2\right)},\qquad -\infty<x<\infty,\ \theta>0$$
+
+并将结果与 R 函数 `pcauchy` 比较（也可参考 pcauchy.c 的源代码）。
+
+## Answer
+
+```{r s8-q5}
+pcauchy2 <- function(x, eta = 0, theta = 1) {
+  f <- function(u) 1 / (1 + ((u - eta) / theta)^2)
+  sapply(x, function(xx) {
+    if (abs(xx - eta) > 1e8 * theta)
+      
+      return(0.5 + atan((xx - eta) / theta) / pi)
+    if (xx >= eta)
+      0.5 + (1 / (pi * theta)) * integrate(f, eta, xx)$value
+    else
+      0.5 - (1 / (pi * theta)) * integrate(f, xx, eta)$value
+  })
+}
+
+xs <- c(-50, -10, -3, -1, -0.5, 0, 0.5, 1, 3, 10, 50)
+cmp <- data.frame(x = xs,
+                  mine = pcauchy2(xs),
+                  pcauchy = pcauchy(xs))
+cmp$diff <- cmp$mine - cmp$pcauchy
+cmp
+
+# 一般位置/尺度参数
+pcauchy2(c(-2, 0, 5), eta = 1, theta = 2) -
+  pcauchy(c(-2, 0, 5), location = 1, scale = 2)
+```
+
+与 `pcauchy` 的最大偏差在 $10^{-12}$ 量级（标准参数）和 $10^{-16}$ 量级（$\eta=1,\theta=2$），两者一致。
+
+
+# 第9次作业（2026-11-02）
+
+## Question 1（课本 Exercise 14.1，p.417）
+
+用单纯形算法求解下面的线性规划：
+
+$$\min\ 4x+2y+9z\quad \text{s.t.}\quad
+\begin{cases}
+2x+y+z\le 2,\\
+x-y+3z\le 3,\\
+x\ge0,\ y\ge0,\ z\ge0 .
+\end{cases}$$
+
+## Answer
+
+```{r s9-q1}
+library(boot)
+a <- c(4, 2, 9)                                 
+A1 <- matrix(c(2, 1, 1,
+               1, -1, 3), nrow = 2, byrow = TRUE)
+b1 <- c(2, 3)
+
+lp <- simplex(a = a, A1 = A1, b1 = b1, maxi = FALSE)
+lp$soln          
+as.numeric(lp$value)   
+lp$basic         
+```
+
+结果：最优解 $x=y=z=0$，最优值 0。
+
+若题目本意是**最大化** $4x+2y+9z$（正向线性规划的常见写法），把 `maxi` 改成 `TRUE` 即可，最优解在两条约束的交点处：
+
+```{r s9-q1max}
+lp2 <- simplex(a = a, A1 = A1, b1 = b1, maxi = TRUE)
+lp2$soln                
+as.numeric(lp2$value)   
+```
+
+即 $x=0,\ y=0.75,\ z=1.25$，最优值 12.75。
+
+## Question 2
+
+设 $X_1,\dots,X_n$ 独立同分布于 $\mathrm{Exp}(\lambda)$，密度为 $f(x;\lambda)=\lambda e^{-\lambda x},\ x>0$。若 $X_i$ 都能观测到，$\lambda$ 的 MLE 为 $\hat\lambda=1/\bar X$。当只知道 $X_i$ 的上下界、即观测到的是事件 $A_i=\{u_i<X_i<v_i\}$（$u_i<v_i$）时，$X_i$ 的具体取值未知。
+
+##  第(1) 问
+要求写出用 EM 算法计算 $\lambda$ 的 MLE 的过程，并证明算法收敛。
+
+## Answer
+
+**(a) 完整数据与 Q 函数。** 完整数据 $(X_1,\dots,X_n)$ 的对数似然为
+
+$$\ell_c(\lambda)=n\log\lambda-\lambda\sum_{i=1}^n X_i .$$
+
+E 步：在观测信息 $A_1,\dots,A_n$ 和当前值 $\lambda_t$ 下取条件期望，
+
+$$Q(\lambda\mid\lambda_t)=n\log\lambda-\lambda\sum_{i=1}^n E[X_i\mid A_i,\lambda_t].$$
+
+其中区间 $(u_i,v_i)$ 上截断指数分布的均值
+
+$$E[X_i\mid A_i,\lambda]=\frac{\int_{u_i}^{v_i}x\lambda e^{-\lambda x}\,\mathrm{d}x}{e^{-\lambda u_i}-e^{-\lambda v_i}}
+=\frac{1}{\lambda}+\frac{u_ie^{-\lambda u_i}-v_ie^{-\lambda v_i}}{e^{-\lambda u_i}-e^{-\lambda v_i}} .$$
+
+（第一项来自 $\int x\lambda e^{-\lambda x}\mathrm{d}x=-(x+\lambda^{-1})e^{-\lambda x}$。）
+
+M 步：$Q$ 关于 $\lambda$ 严格凹，令 $\partial Q/\partial\lambda=n/\lambda-\sum_iE[X_i\mid A_i,\lambda_t]=0$，得
+
+$$\lambda_{t+1}=\frac{n}{\sum_{i=1}^n E[X_i\mid A_i,\lambda_t]}
+=\left(\frac{1}{\lambda_t}+\frac{1}{n}\sum_{i=1}^n\frac{u_ie^{-\lambda_tu_i}-v_ie^{-\lambda_tv_i}}{e^{-\lambda_tu_i}-e^{-\lambda_tv_i}}\right)^{-1}.$$
+
+**(b) 收敛性。** 记观测对数似然 $\ell(\lambda)=\sum_i\log P_\lambda(A_i)$。对任意 $\lambda,\lambda'$，
+
+$$\ell(\lambda')-\ell(\lambda)=\sum_i\log E_\lambda\!\left[\frac{f(X_i;\lambda')}{f(X_i;\lambda)}\,\Big|\,A_i\right]
+\ge\sum_i E_\lambda\!\left[\log\frac{f(X_i;\lambda')}{f(X_i;\lambda)}\,\Big|\,A_i\right],$$
+
+不等号是 Jensen 不等式（$\log$ 凹）。右边正是 $Q(\lambda'\mid\lambda)-Q(\lambda\mid\lambda)$，所以
+
+$$\ell(\lambda')-\ell(\lambda)\ \ge\ Q(\lambda'\mid\lambda)-Q(\lambda\mid\lambda).$$
+
+取 $\lambda'=\lambda_{t+1}$：由于 $\lambda_{t+1}$ 是 $Q(\cdot\mid\lambda_t)$ 的最大点，右端 $\ge0$，故 $\ell(\lambda_{t+1})\ge\ell(\lambda_t)$，对数似然单调不减。
+
+又 $\ell(\lambda)\le0$（概率不超过 1），单调有界必有极限；且当 $\lambda\to0$ 或 $\lambda\to\infty$ 时 $e^{-\lambda u_i}-e^{-\lambda v_i}=\mathrm{o}(1)$，$\ell(\lambda)\to-\infty$，所以 $\{\lambda_t\}$ 落在某个紧集内，有收敛子列，极限点记为 $\lambda^*$。再由指数族的性质
+
+$$\frac{\mathrm{d}}{\mathrm{d}\lambda}E[X_i\mid A_i,\lambda]=-\mathrm{Var}(X_i\mid A_i,\lambda)\ \Longrightarrow\
+\ell''(\lambda)=-\sum_i\mathrm{Var}(X_i\mid A_i,\lambda)<0,$$
+
+$\ell$ 严格凹，驻点唯一。EM 的不动点方程 $\lambda=n/\sum_iE[X_i\mid A_i,\lambda]$ 恰好就是 $\ell'(\lambda)=0$，因此 $\lambda^*=\hat\lambda$ 是唯一 MLE，且 $\lambda_t\to\hat\lambda$。$\square$
+
+下面是 E 步和 M 步的实现。为数值稳定，区间概率写成 $e^{-\lambda u}\left(1-e^{-\lambda(v-u)}\right)$，避免两个相近的数相减。
+
+```{r s9-q2}
+
+pint <- function(lam, u, v) exp(-lam * u) * (1 - exp(-lam * (v - u)))
+
+EX <- function(lam, u, v) {
+  p <- pint(lam, u, v)
+  1 / lam + (u * exp(-lam * u) - v * exp(-lam * v)) / p
+}
+
+em_step <- function(lam, u, v) length(u) / sum(EX(lam, u, v))
+```
+
+##  第(2) 问
+
+写出用 Newton-Raphson 算法计算 $\lambda$ 的 MLE 的迭代格式。
+
+## Answer
+
+记 $p_i(\lambda)=e^{-\lambda u_i}-e^{-\lambda v_i}$，则
+
+$$\ell(\lambda)=\sum_i\log p_i(\lambda),\qquad
+\ell'(\lambda)=\sum_i\frac{-u_ie^{-\lambda u_i}+v_ie^{-\lambda v_i}}{p_i}
+=\frac{n}{\lambda}-\sum_i E[X_i\mid A_i,\lambda],$$
+
+最后一步用到 $E[X_i\mid A_i,\lambda]=\lambda^{-1}+\dfrac{u_ie^{-\lambda u_i}-v_ie^{-\lambda v_i}}{p_i}$。二阶导再用一次 $\dfrac{\mathrm{d}}{\mathrm{d}\lambda}E[X_i\mid A_i,\lambda]=-\mathrm{Var}(X_i\mid A_i,\lambda)$：
+
+$$\ell''(\lambda)=-\frac{n}{\lambda^2}+\sum_i\mathrm{Var}(X_i\mid A_i,\lambda),\qquad
+\mathrm{Var}(X_i\mid A_i,\lambda)=\frac{u_i^2e^{-\lambda u_i}-v_i^2e^{-\lambda v_i}}{p_i}+\frac{1}{\lambda^2}-\left(\frac{u_ie^{-\lambda u_i}-v_ie^{-\lambda v_i}}{p_i}\right)^2 .$$
+
+Newton-Raphson 迭代为
+
+$$\lambda_{t+1}=\lambda_t-\frac{\ell'(\lambda_t)}{\ell''(\lambda_t)}
+=\lambda_t+\frac{\sum_i E[X_i\mid A_i,\lambda_t]-n/\lambda_t}{\sum_i\mathrm{Var}(X_i\mid A_i,\lambda_t)-n/\lambda_t^2}.$$
+
+由于 $\ell''<0$，Newton 步 $-\ell'/\ell''$ 与 $\ell'$ 同号，每步都朝使似然增大的方向走；但 $\lambda$ 必须为正，若某步跳出参数空间就把步长减半。
+
+```{r s9-q3}
+
+VarX <- function(lam, u, v) {
+  p <- pint(lam, u, v)
+  (u^2 * exp(-lam * u) - v^2 * exp(-lam * v)) / p + 1 / lam^2 -
+    ((u * exp(-lam * u) - v * exp(-lam * v)) / p)^2
+}
+
+loglik <- function(lam, u, v) sum(-lam * u + log1p(-exp(-lam * (v - u))))
+dloglik <- function(lam, u, v) length(u) / lam - sum(EX(lam, u, v))
+d2loglik <- function(lam, u, v) -length(u) / lam^2 + sum(VarX(lam, u, v))
+```
+
+##  第 (3) 问
+
+观测到 $n=10$ 个区间：$(2,3),(2,3),(11,12),(0,1),(1,2),(1,2),(5,6),(2,3),(3,4),(0,1)$。数值实现上述两种算法，并用相同的初始值比较收敛速度。
+
+## Answer
+
+```{r s9-q4}
+u <- c(2, 2, 11, 0, 1, 1, 5, 2, 3, 0)
+v <- c(3, 3, 12, 1, 2, 2, 6, 3, 4, 1)
+n <- length(u)
+lam0 <- 1
+tol <- 1e-10
+
+em <- function(lam0, tol, maxit = 500) {
+  lam <- lam0
+  path <- lam
+  for (k in 1:maxit) {
+    new <- em_step(lam, u, v)
+    path <- c(path, new)
+    if (abs(new - lam) < tol) break
+    lam <- new
+  }
+  path
+}
+
+nr <- function(lam0, tol, maxit = 500) {
+  lam <- lam0
+  path <- lam
+  for (k in 1:maxit) {
+    step <- dloglik(lam, u, v) / d2loglik(lam, u, v)
+    new <- lam - step
+    while (new <= 0) {
+      step <- step / 2
+      new <- lam - step
+    }
+    path <- c(path, new)
+    if (abs(new - lam) < tol) break
+    lam <- new
+  }
+  path
+}
+
+path.em <- em(lam0, tol)
+path.nr <- nr(lam0, tol)
+lam.em <- tail(path.em, 1)
+lam.nr <- tail(path.nr, 1)
+
+c(EM = lam.em, NR = lam.nr)
+c(EM = length(path.em) - 1, NR = length(path.nr) - 1)
+
+loglik(lam.em, u, v)
+
+optimize(loglik, c(1e-6, 20), maximum = TRUE, tol = 1e-14, u = u, v = v)$maximum
+```
+
+两个算法的迭代路径、对数似然和误差 $|\lambda_t-\hat\lambda|$：
+
+```{r s9-q4tab}
+m <- max(length(path.em), length(path.nr))
+tab <- data.frame(
+  iter = 0:(m - 1),
+  EM   = c(path.em, rep(NA, m - length(path.em))),
+  NR   = c(path.nr, rep(NA, m - length(path.nr)))
+)
+tab$loglik.EM <- sapply(tab$EM, loglik, u = u, v = v)
+tab$loglik.NR <- sapply(tab$NR, loglik, u = u, v = v)
+tab$err.EM <- abs(tab$EM - lam.em)
+tab$err.NR <- abs(tab$NR - lam.nr)
+print(tab, digits = 6, row.names = FALSE)
+```
+
+结论：
+
+- 两种算法收敛到同一个点 $\hat\lambda=$ `r format(lam.em, digits = 10)`，与直接用 `optimize()` 极大化对数似然的结果一致。
+- 相同初值下，EM 用 `r length(path.em) - 1` 步、Newton-Raphson 用 `r length(path.nr) - 1` 步达到 $|\Delta\lambda|<10^{-10}$。EM 的误差每步按固定比例缩小（5.6e-3、4.6e-5、3.8e-7、3.1e-9，相邻之比约 `r format(max(tab$err.EM[-1] / tab$err.EM[-nrow(tab)], na.rm = TRUE), digits = 2)`），是线性收敛；Newton 的误差先经历一次过冲（首步从 1 跨到 0.4249，越过根落到右侧），之后在根附近平方级下降（4.8e-3、7.4e-5、1.8e-8、1.0e-15），即二次收敛。
+- 本题 EM 反而不慢，是因为区间很窄、缺失信息少：在 $\hat\lambda$ 处 $-\ell''(\hat\lambda)\approx$ `r format(-d2loglik(lam.em, u, v), digits = 4)`，而完全数据的信息 $n/\hat\lambda^2\approx$ `r format(n / lam.em^2, digits = 4)`，两者之比接近 1，EM 的线性收敛比率（约等于缺失信息比例 $1-I_{\mathrm{obs}}/I_{\mathrm{com}}$）就非常小。若区间很宽、删失严重，缺失信息比例接近 1，EM 会明显慢于 Newton。
+
+
+# 第10次作业（2026-11-10）
+
+## Question 1
+
+对约束优化问题
+
+$$\min\ f(x_1,x_2)=4x_1-3x_2,\qquad \text{s.t.}\quad
+\begin{cases}
+4-x_1-x_2\ge 0,\\
+x_2+7\ge 0,\\
+-(x_1-3)^2+x_2+1\ge 0,
+\end{cases}$$
+
+求它的 KKT 点，并根据二阶条件判断该 KKT 点是否是最小值点。
+
+## Answer
+```{r}
+
+c1 <- function(x) x[1] + x[2] - 4
+c2 <- function(x) -x[2] - 7
+c3 <- function(x) (x[1] - 3)^2 - x[2] - 1
+
+z <- round(Re(polyroot(c(4, -5, 1))), 10)
+for (a in z) {
+  x <- c(a, 4 - a)
+  G <- cbind(c(1, 1), c(2 * (x[1] - 3), -1))
+  lam <- solve(G, -c(4, -3))
+  cat(sprintf("x=(%g,%g) lambda1=%g lambda3=%g c2=%g f=%g\n",
+              x[1], x[2], lam[1], lam[2], c2(x), 4 * x[1] - 3 * x[2]))
+}
+
+H <- (7 / 3) * matrix(c(2, 0, 0, 0), 2, 2)
+grad_c1 <- c(1,1)
+grad_c3 <- c(-4,-1)
+det_G <- det(cbind(grad_c1, grad_c3))
+s <- seq(1, 4, length.out = 4001)
+fv <- 4 * s - 3 * (4 - s)
+res <- c(x1 = s[which.min(fv)], fmin = min(fv))
+print(res)
+```
+1、程序算出两个约束交点：(1,3) 与 (4,0)。
+- 点 (1,3)：lambda1=16/3>0，lambda3=7/3>0，lambda2=0；c2=-10<0，满足互补松弛条件，该点为KKT点。
+- 点 (4,0)：lambda3<0，违反拉格朗日乘子非负条件，不是KKT点。
+
+2、在KKT点有效约束对应的切方向集合只有零向量，二阶充分条件自动成立，x*=(1,3)是严格局部极小点。
+
+3、该问题可行域是凸集，目标函数为线性函数，因此KKT点即为全局最小值点，最优目标函数值 f*=-5。
+
+## Question 2（习题5）
+
+设二次多项式 $\varphi(x)=\beta_0+\beta_1x+\beta_2x^2$，其中 $\beta_2>0$，$\beta_0,\beta_1,\beta_2$ 未知。已知 $x_1\ne x_2$ 以及三个观测值
+
+$$y_1=\varphi(x_1),\qquad y_1'=\varphi'(x_1),\qquad y_2'=\varphi'(x_2),$$
+
+求 $\varphi(x)$ 的最小值点。
+
+## Answer
+
+三个观测值恰好给出关于三个未知系数的三个方程，先把 $\beta$ 解出来；$\beta_2>0$ 保证 $\varphi$ 严格凸，驻点就是唯一的最小值点。
+
+由 $\varphi'(x)=\beta_1+2\beta_2x$，
+
+$$y_2'-y_1'=2\beta_2(x_2-x_1)\ \Longrightarrow\
+\beta_2=\frac{y_2'-y_1'}{2(x_2-x_1)}>0 ,$$
+
+$$\beta_1=y_1'-2\beta_2x_1=\frac{y_1'x_2-y_2'x_1}{x_2-x_1},\qquad
+\beta_0=y_1-\beta_1x_1-\beta_2x_1^2 .$$
+
+令 $\varphi'(x^*)=\beta_1+2\beta_2x^*=0$，得最小值点
+
+$$x^*=-\frac{\beta_1}{2\beta_2}=x_1-\frac{y_1'}{2\beta_2}
+=\frac{x_1y_2'-x_2y_1'}{y_2'-y_1'} .$$
+
+相应的最小值（把 $x^*$ 代回，或配方 $\varphi(x^*)=\beta_0-\beta_1^2/(4\beta_2)$）为
+
+$$\varphi(x^*)=y_1-\frac{(y_1')^2}{4\beta_2}
+=y_1-\frac{(x_2-x_1)(y_1')^2}{2(y_2'-y_1')} .$$
+
+## Question 3
+
+设 $f(x)$ 的偏导数连续，证明最速下降法中相邻两次的搜索方向 $g^{(t)}$ 与 $g^{(t+1)}$ 正交。
+
+## Answer
+
+讲义第 22 页的最速下降迭代为 $x^{(t+1)}=x^{(t)}-\lambda_t g^{(t)}$，其中 $g^{(t)}=\nabla f(x^{(t)})$，$\lambda_t$ 由精确线搜索 $\min_{\lambda>0}f(x^{(t)}-\lambda g^{(t)})$ 给出。把沿直线的函数看成一元函数，对 $\lambda$ 求导并用链式法则，内点极小处的导数为 0，正好就是两个梯度的内积。
+
+记
+
+$$\psi(\lambda)=f\big(x^{(t)}-\lambda g^{(t)}\big),\qquad \lambda_t=\arg\min_{\lambda>0}\psi(\lambda),\qquad x^{(t+1)}=x^{(t)}-\lambda_t g^{(t)} .$$
+
+$f$ 偏导数连续，故 $\psi$ 可导，由链式法则
+
+$$\psi'(\lambda)=-\nabla f\big(x^{(t)}-\lambda g^{(t)}\big)^T g^{(t)} .$$
+
+精确线搜索取的是 $(0,\infty)$ 内的极小点 $\lambda_t>0$，所以 $\psi'(\lambda_t)=0$，即
+
+$$\nabla f(x^{(t+1)})^T g^{(t)}=(g^{(t+1)})^T g^{(t)}=0 .$$
+
+两次搜索方向分别是 $d^{(t)}=-g^{(t)}$ 与 $d^{(t+1)}=-g^{(t+1)}$，于是
+
+$$(d^{(t)})^T d^{(t+1)}=(g^{(t)})^T g^{(t+1)}=0,$$
+
+即相邻两次方向正交。$\square$
+
+
+# 第11次作业（2026-11-23）
+
+## Question 
+
+用 Rcpp 写一个 Gibbs 采样函数实现教材练习 11.10：目标密度
+$f(x,y)\propto\binom{n}{x}y^{x+a-1}(1-y)^{n-x+b-1}$，$x=0,1,\dots,n$，$0\le y\le1$，两个条件分布是
+$X\mid Y=y\sim\mathrm{Binomial}(n,y)$ 和 $Y\mid X=x\sim\mathrm{Beta}(x+a,\,n-x+b)$。
+要求：用 `qqplot` 比较 Rcpp 函数与之前作业写的 R 函数的输出；用 `microbenchmark` 比较两者的计算时间；并对结果作适当讨论。
+
+## Answer
+**(1) 两个 Gibbs 函数**
+
+```{r s11-q1}
+library(Rcpp)
+cppFunction('
+List gibbsC(int N, double y1, int n, double a, double b) {
+  NumericVector x(N), y(N);
+  y[0] = y1;
+  x[0] = R::rbinom(n, y1);
+  for (int i = 1; i < N; ++i) {
+    x[i] = R::rbinom(n, y[i - 1]);                  // X | Y
+    y[i] = R::rbeta(x[i] + a, n - x[i] + b);         // Y | X
+  }
+  return List::create(Named("x") = x, Named("y") = y);
+}
+')
+
+# 之前作业写的 R 版
+gibbsR <- function(N, y1, n = 20, a = 2, b = 4) {
+  x <- numeric(N); y <- numeric(N)
+  y[1] <- y1; x[1] <- rbinom(1, n, y1)
+  for (i in 2:N) {
+    x[i] <- rbinom(1, n, y[i - 1])
+    y[i] <- rbeta(1, x[i] + a, n - x[i] + b)
+  }
+  list(x = x, y = y)
+}
+```
+
+**(2) qqplot 比较输出**
+
+```{r s11-q2, fig.width = 8, fig.height = 4}
+N <- 20000
+set.seed(1); r <- gibbsR(N, 0.25)                    
+set.seed(2); c <- gibbsC(N, 0.25, 20, 2, 4)
+
+par(mfrow = c(1, 2))
+qqplot(r$x, c$x, xlab = "R", ylab = "Rcpp", main = "X"); abline(0, 1, col = 2)
+qqplot(r$y, c$y, xlab = "R", ylab = "Rcpp", main = "Y"); abline(0, 1, col = 2)
+par(mfrow = c(1, 1))
+```
+
+**(3) microbenchmark 比较计算时间**
+
+```{r s11-q3}
+ts <- suppressWarnings(microbenchmark::microbenchmark(
+  R    = gibbsR(N, 0.25),
+  Rcpp = gibbsC(N, 0.25, 20, 2, 4),
+  times = 10, unit = "ms"))
+sm <- summary(ts)
+sm[, c("expr", "median")]
+```
+
+**(4) 讨论**
+
+- 两个 qqplot 的点都贴近 $y=x$，说明 Rcpp 与 R 版抽到的是同一个目标分布。
+- 链长 $N=$ `r format(N, scientific = FALSE)` 时，R 版中位耗时约 `r round(sm$median[1], 1)` ms，Rcpp 约 `r round(sm$median[2], 1)` ms，约快 `r round(sm$median[1] / sm$median[2], 1)` 倍：C++ 循环编译后执行，省掉了 R 每次迭代的解释开销。计时不含 `cppFunction` 的编译时间。
