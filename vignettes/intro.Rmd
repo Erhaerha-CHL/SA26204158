@@ -13,14 +13,15 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 # 使用指南
 
-本包实现**两样本 Cramér–von Mises 检验**，包含两个函数：
+本包实现**两样本 Cramér–von Mises 检验**，包含三个函数：
 
 | 函数 | 语言 | 作用 |
 |---|---|---|
 | `cvmStat()` | R | 只算统计量 $W^2$ |
-| `cvmTestC()` | C++（Rcpp） | 算统计量并做置换检验，返回 p 值 |
+| `cvmTestR()` | R | 算统计量并做置换检验，返回 p 值 |
+| `cvmTestC()` | C++（Rcpp） | 同 `cvmTestR()`，只是循环放在 C++ 里 |
 
-两者用同一套公式，因此统计量必然相等；差别在用途和速度。
+三者用同一套公式，因此统计量必然相等；`cvmTestR()` 与 `cvmTestC()` 的差别只在速度和实现语言。
 
 ## 安装
 
@@ -55,14 +56,15 @@ b <- rnorm(20)
 cvmStat(a, b)
 ```
 
-## 函数二：cvmTestC
+## 函数二：cvmTestR
 
-单看统计量大小不好判断，需要参照零分布。`cvmTestC()` 用置换的方法构造零分布：
+单看统计量大小不好判断，需要参照零分布。`cvmTestR()` 用置换的方法构造零分布：
 把合并样本的标签反复打乱 $B$ 次，每次重算 $W^2$，看有多少次不小于观测值。
+整个流程写在一个 R 循环里，不依赖编译。
 
 ```{r}
 set.seed(1)
-cvmTestC(x, y, B = 999)
+cvmTestR(x, y, B = 999)
 ```
 
 返回三样东西：观测到的统计量、p 值和实际使用的置换次数。
@@ -72,7 +74,7 @@ p 值按 $(1+k)/(B+1)$ 计算，$k$ 是不小于观测值的置换次数，因�
 
 ```{r}
 set.seed(2)
-cvmTestC(a, b, B = 999)$p.value
+cvmTestR(a, b, B = 999)$p.value
 ```
 
 两个参数值得注意：
@@ -81,28 +83,44 @@ cvmTestC(a, b, B = 999)$p.value
 - 结果依赖随机数，**要复现就必须先 `set.seed()`**
 
 ```{r}
-set.seed(9); p1 <- cvmTestC(x, y, B = 199)$p.value
-set.seed(9); p2 <- cvmTestC(x, y, B = 199)$p.value
+set.seed(9); p1 <- cvmTestR(x, y, B = 199)$p.value
+set.seed(9); p2 <- cvmTestR(x, y, B = 199)$p.value
 c(p1, p2)
+```
+
+## 函数三：cvmTestC
+
+`cvmTestC()` 是同一个检验的 C++ 实现：参数、返回值、p 值公式完全一致，
+只是循环搬到 C++ 里跑。算法的关键优化是**秩只算一次**——合并样本的秩不随标签
+重排而改变，每次置换只要重新取数排序，省掉了重复的 `rank()`。
+
+```{r}
+set.seed(1)
+cvmTestC(x, y, B = 999)
+```
+
+三个函数用的是同一套公式，统计量是确定性的，可以逐位校验：
+
+```{r}
+set.seed(5)
+r <- cvmTestR(x, y, B = 199)
+c_ <- cvmTestC(x, y, B = 199)
+c(R = r$statistic, Cpp = c_$statistic, same = identical(r$statistic, c_$statistic))
+```
+
+p 值就不能这样要求了。R 版本用 `sample.int()` 抽置换，C++ 版本自己写 Fisher-Yates
+洗牌，两者消耗的随机数序列并不相同，所以数出来的 $k$ 可能差一两个。由于
+p 值只能落在 $(1+k)/(B+1)$ 这些格点上，两个版本的差别最多是 $1/(B+1)$ 的整数倍，
+不是实现错误，而是置换检验本身的精度。
+
+```{r}
+c(R = r$p.value, Cpp = c_$p.value, diff = r$p.value - c_$p.value)
 ```
 
 ## 速度比较
 
-C++ 版本快在两点：秩只算一次，之后每次置换只是取数重排；循环本身没有解释器开销。
-用同样的置换次数和一个纯 R 的同功能实现对比：
-
-```{r}
-cvmTestR <- function(x, y, B = 999) {
-  n <- length(x); z <- c(x, y); N <- n + length(y)
-  obs <- cvmStat(x, y)
-  ge <- 0
-  for (b in seq_len(B)) {
-    idx <- sample(N)
-    if (cvmStat(z[idx[1:n]], z[idx[(n + 1):N]]) >= obs) ge <- ge + 1
-  }
-  (1 + ge) / (B + 1)
-}
-```
+同样做 99 次置换，纯 R 版本每个置换都要重新取数、排序、求和，
+C++ 版本把这些都压在一层循环里，没有解释器开销：
 
 ```{r}
 library(microbenchmark)

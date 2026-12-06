@@ -2,5 +2,6 @@
 
 export(cvmStat)
 export(cvmTestC)
+export(cvmTestR)
 importFrom(Rcpp,sourceCpp)
 useDynLib(SA26204158, .registration = TRUE)
