@@ -4,9 +4,9 @@
 \name{SA26204158-package}
 \alias{SA26204158}
 \alias{SA26204158-package}
-\title{SA26204158: Statistical Computing Utilities}
+\title{SA26204158: Two-Sample Cramer-von Mises Test}
 \description{
-A collection of statistical computing routines implemented in R and C++ via Rcpp, including simulation and estimation helpers used in the course project, together with benchmark comparisons against base R implementations.
+Implements the two-sample Cramer-von Mises test. A pure R function computes the statistic from pooled ranks, and an Rcpp function carries out the permutation test in C++ while reusing the ranks across permutations. The package vignette compares the accuracy and the running time of the two implementations.
 }
 \author{
 \strong{Maintainer}: SA26204158_chl \email{cmy90000@163.com}

@@ -13,8 +13,14 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 # 使用指南
 
-本文档介绍本包两个主要函数的用法。第一个是 R 语言实现，第二个是与之等价的
-C++（Rcpp）实现，二者结果一致，差别只在速度。
+本包实现**两样本 Cramér–von Mises 检验**，包含两个函数：
+
+| 函数 | 语言 | 作用 |
+|---|---|---|
+| `cvmStat()` | R | 只算统计量 $W^2$ |
+| `cvmTestC()` | C++（Rcpp） | 算统计量并做置换检验，返回 p 值 |
+
+两者用同一套公式，因此统计量必然相等；差别在用途和速度。
 
 ## 安装
 
@@ -22,54 +28,92 @@ C++（Rcpp）实现，二者结果一致，差别只在速度。
 devtools::install_github("Erhaerha-CHL/SA26204158")
 ```
 
-安装后加载：
-
 ```{r}
 library(SA26204158)
 ```
 
-## 函数一：sumR
+## 函数一：cvmStat
 
-`sumR()` 用最朴素的循环求和，是所有性能比较的基准。
+检验两组样本是否来自同一分布。先看统计量怎么算：把两个样本合并排序取秩，
+两组的秩各自升序后与 $1,\dots,n$ 相减，差距越大说明两组越是交错得厉害。
 
 ```{r}
-x <- c(1.5, 2.5, 3.5)
-sumR(x)
+set.seed(1)
+x <- rnorm(20)
+y <- rnorm(20, mean = 1)   # 均值偏移了一个标准差
+
+cvmStat(x, y)
 ```
 
-它接受一个数值向量，返回一个标量：
+对照组：两个样本来自同一个分布时，统计量应该明显更小。
 
 ```{r}
-sumR(1:100)
+set.seed(2)
+a <- rnorm(20)
+b <- rnorm(20)
+
+cvmStat(a, b)
 ```
 
-## 函数二：sumC
+## 函数二：cvmTestC
 
-`sumC()` 是同一个算法的 C++ 版本，通过 Rcpp 编译后暴露给 R。
+单看统计量大小不好判断，需要参照零分布。`cvmTestC()` 用置换的方法构造零分布：
+把合并样本的标签反复打乱 $B$ 次，每次重算 $W^2$，看有多少次不小于观测值。
 
 ```{r}
-sumC(x)
-sumC(1:100)
+set.seed(1)
+cvmTestC(x, y, B = 999)
 ```
 
-两个函数结果完全相同，可以用下面的代码验证：
+返回三样东西：观测到的统计量、p 值和实际使用的置换次数。
+p 值按 $(1+k)/(B+1)$ 计算，$k$ 是不小于观测值的置换次数，因此永远不会是 0。
+
+同一分布的数据，p 值应该很大：
 
 ```{r}
-identical(sumR(x), sumC(x))
+set.seed(2)
+cvmTestC(a, b, B = 999)$p.value
+```
+
+两个参数值得注意：
+
+- `B` 越大 p 值越精确，但耗时线性增长，一般取 999 或 9999
+- 结果依赖随机数，**要复现就必须先 `set.seed()`**
+
+```{r}
+set.seed(9); p1 <- cvmTestC(x, y, B = 199)$p.value
+set.seed(9); p2 <- cvmTestC(x, y, B = 199)$p.value
+c(p1, p2)
 ```
 
 ## 速度比较
 
-数据量较小时差别不明显，向量变长后 C++ 的优势才体现出来：
+C++ 版本快在两点：秩只算一次，之后每次置换只是取数重排；循环本身没有解释器开销。
+用同样的置换次数和一个纯 R 的同功能实现对比：
 
-```{r eval = FALSE}
+```{r}
+cvmTestR <- function(x, y, B = 999) {
+  n <- length(x); z <- c(x, y); N <- n + length(y)
+  obs <- cvmStat(x, y)
+  ge <- 0
+  for (b in seq_len(B)) {
+    idx <- sample(N)
+    if (cvmStat(z[idx[1:n]], z[idx[(n + 1):N]]) >= obs) ge <- ge + 1
+  }
+  (1 + ge) / (B + 1)
+}
+```
+
+```{r}
 library(microbenchmark)
-y <- runif(1e6)
+set.seed(3)
+u <- rnorm(50); v <- rnorm(50, mean = 0.5)
 summary(microbenchmark(
-  R  = sumR(y),
-  Cpp = sumC(y),
-  times = 20
+  R   = cvmTestR(u, v, B = 99),
+  Cpp = cvmTestC(u, v, B = 99),
+  times = 5
 ))[, c(1, 3, 5, 6)]
 ```
 
-要点只有一句：R 的循环有解释器开销，C++ 没有，所以同样一次遍历，后者更快。
+结论很直接：样本量越大、置换次数越多，差距越明显。代价是 C++ 版本需要编译，
+并且 `set.seed()` 之后的可复现性依赖 R 的随机数发生器，所以两边不能混着比。

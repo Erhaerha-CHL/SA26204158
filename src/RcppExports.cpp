@@ -10,20 +10,22 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
-// sumC
-double sumC(NumericVector x);
-RcppExport SEXP _SA26204158_sumC(SEXP xSEXP) {
+// cvmTestC
+List cvmTestC(NumericVector x, NumericVector y, int B);
+RcppExport SEXP _SA26204158_cvmTestC(SEXP xSEXP, SEXP ySEXP, SEXP BSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< NumericVector >::type x(xSEXP);
-    rcpp_result_gen = Rcpp::wrap(sumC(x));
+    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< int >::type B(BSEXP);
+    rcpp_result_gen = Rcpp::wrap(cvmTestC(x, y, B));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_SA26204158_sumC", (DL_FUNC) &_SA26204158_sumC, 1},
+    {"_SA26204158_cvmTestC", (DL_FUNC) &_SA26204158_cvmTestC, 3},
     {NULL, NULL, 0}
 };
 
