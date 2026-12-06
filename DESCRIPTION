@@ -1,0 +1,24 @@
+Package: SA26204158
+Type: Package
+Title: Statistical Computing Utilities
+Version: 0.1.0
+Authors@R:
+    person("SA26204158_chl", email = "cmy90000@163.com", role = c("aut", "cre"))
+Description: A collection of statistical computing routines implemented in R and
+    C++ via Rcpp, including simulation and estimation helpers used in the course
+    project, together with benchmark comparisons against base R implementations.
+License: GPL-3
+Encoding: UTF-8
+LazyData: true
+Roxygen: list(markdown = TRUE)
+Imports:
+    Rcpp
+LinkingTo:
+    Rcpp
+Suggests:
+    knitr,
+    microbenchmark,
+    rmarkdown,
+    testthat
+VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.1

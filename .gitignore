@@ -1,0 +1,16 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+.DS_Store
+
+# 编译产物，不同操作系统不通用，不能提交
+src/*.o
+src/*.so
+src/*.dll
+
+# 构建产物
+Meta/
+doc/
+/doc/
+/Meta/

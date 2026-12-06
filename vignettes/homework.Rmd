@@ -1,0 +1,86 @@
+---
+title: "Homework Collection"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Homework Collection}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+# 课后作业汇总
+
+本文档收录本学期各章课后作业的代码与结果。每节对应一章，代码可以直接运行。
+
+**写作提示（交作业前删掉这一段）**：本章用到的所有 R 包，都要在本包的
+`DESCRIPTION` 里 `Suggests` 或 `Imports` 中声明，否则 `devtools::check()`
+会报 note。
+
+## 第一章
+
+```{r}
+# 在这里粘贴第一章的作业代码
+```
+
+## 第二章
+
+```{r}
+# 在这里粘贴第二章的作业代码
+```
+
+## 第三章
+
+```{r}
+# 在这里粘贴第三章的作业代码
+```
+
+## 第四章
+
+```{r}
+# 在这里粘贴第四章的作业代码
+```
+
+## 第五章
+
+```{r}
+# 在这里粘贴第五章的作业代码
+```
+
+## 第六章
+
+```{r}
+# 在这里粘贴第六章的作业代码
+```
+
+## 第七章
+
+```{r}
+# 在这里粘贴第七章的作业代码
+```
+
+## 第八章
+
+```{r}
+# 在这里粘贴第八章的作业代码
+```
+
+## 第九章
+
+```{r}
+# 在这里粘贴第九章的作业代码
+```
+
+## 第十章
+
+```{r}
+# 在这里粘贴第十章的作业代码
+```
+
+## 第十一章
+
+```{r}
+# 在这里粘贴第十一章的作业代码
+```
